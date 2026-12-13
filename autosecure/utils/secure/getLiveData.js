@@ -4,7 +4,7 @@ module.exports = async () => {
     let cookies = ""
     const data = await axios({
       method: "GET",
-      url: "https://login.live.com/login.srf?wa=wsignin1.0&rpsnv=21&ct=1708978285&rver=7.5.2156.0&wp=SA_20MIN&wreply=https%3a%2f%2faccount.live.com%2fproofs%2fManage&lc=1033&id=38936&mkt=en-US",
+      url: "https://login.live.com",
       headers: {
         'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36'
       }

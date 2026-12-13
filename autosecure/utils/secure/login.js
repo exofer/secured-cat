@@ -286,7 +286,7 @@ Login
                     maxRedirects: 0,
                     validateStatus: (s) => s >= 200 && s < 400,
                 });
-                console.log(`[LOGIN-TOTP] Redirect hop ${hop + 1} status=${hopResp.status} cookies=${(hopResp.headers?.["set-cookie"] || []).map(c => c.split("=")[0].trim()).join(",")}`);
+                console.log(`[LOGIN-TOTP] Redirect hop ${hop + 1} host=${(() => { try { return new URL(nextLoc).hostname; } catch { return 'rel'; } })()} status=${hopResp.status} cookies=${(hopResp.headers?.["set-cookie"] || []).map(c => c.split("=")[0].trim()).join(",")}`);
                 foundHost = mergeAndCheckHost(hopResp);
             }
             if (foundHost) {
