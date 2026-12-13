@@ -2,11 +2,26 @@ const axios = require("axios")
 module.exports = async () => {
   try {
     let cookies = ""
+    const ua = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36';
+    let targetUrl = "https://login.live.com/login.srf?wa=wsignin1.0&rpsnv=21&ct=1708978285&rver=7.5.2156.0&wp=MBI_SSL&wreply=https%3a%2f%2faccount.live.com%2f&lc=1033&id=38936&mkt=en-US";
+    try {
+      const sisu = await axios({
+        method: "GET",
+        url: "https://sisu.xboxlive.com/connect/XboxLive/?state=login&cobrandId=8058f65d-ce06-4c30-9559-473c9275a65d&tid=896928775&ru=https://www.minecraft.net/en-us/login&aid=1142970254",
+        headers: { 'User-Agent': ua },
+        maxRedirects: 0,
+        validateStatus: (s) => s >= 200 && s < 400
+      });
+      if (sisu?.headers?.location && sisu.headers.location.includes("login.live.com")) {
+        targetUrl = sisu.headers.location;
+      }
+    } catch (_) {}
+
     const data = await axios({
       method: "GET",
-      url: "https://login.live.com/oauth20_authorize.srf?client_id=00000000402b5328&scope=service::user.auth.xboxlive.com::MBI_SSL&response_type=token&redirect_uri=https://login.live.com/oauth20_desktop.srf",
+      url: targetUrl,
       headers: {
-        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36'
+        'User-Agent': ua
       }
     })
     
