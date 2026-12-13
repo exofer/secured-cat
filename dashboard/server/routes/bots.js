@@ -208,6 +208,66 @@ router.post('/:id/start', (req, res) => {
   }
 });
 
+// Refresh live Discord channels & roles for a bot's server
+router.post('/:id/refresh-guild', async (req, res) => {
+  try {
+    const bot = get('SELECT * FROM autosecure WHERE id = ?', [req.params.id]);
+    if (!bot) return res.status(404).json({ success: false, error: 'Bot not found' });
+    if (!req.user.isAdmin && bot.user_id !== req.user.id) {
+      return res.status(403).json({ success: false, error: 'Unauthorized' });
+    }
+    if (!bot.token) {
+      return res.status(400).json({ success: false, error: 'Bot token is not configured' });
+    }
+
+    const token = bot.token.trim();
+    let guildId = String(req.body?.serverId || bot.server_id || '').trim();
+    if (!guildId) {
+      const gResp = await fetch('https://discord.com/api/v10/users/@me/guilds', {
+        headers: { Authorization: `Bot ${token}` }
+      });
+      if (gResp.ok) {
+        const guilds = await gResp.json();
+        if (Array.isArray(guilds) && guilds[0]?.id) guildId = guilds[0].id;
+      }
+    }
+    if (!guildId) {
+      return res.status(400).json({ success: false, error: 'Set a Primary Server ID first.' });
+    }
+
+    const [chResp, roleResp] = await Promise.all([
+      fetch(`https://discord.com/api/v10/guilds/${guildId}/channels`, { headers: { Authorization: `Bot ${token}` } }),
+      fetch(`https://discord.com/api/v10/guilds/${guildId}/roles`, { headers: { Authorization: `Bot ${token}` } })
+    ]);
+
+    if (!chResp.ok || !roleResp.ok) {
+      queueBotSync('sync_guild_meta', bot.user_id, bot.botnumber || 1);
+      return res.status(400).json({ success: false, error: 'Could not fetch guild channels/roles (verify bot is in the server).' });
+    }
+
+    const rawChannels = await chResp.json();
+    const rawRoles = await roleResp.json();
+    const channels = (Array.isArray(rawChannels) ? rawChannels : [])
+      .filter(c => [0, 2, 5].includes(c.type))
+      .sort((a, b) => (a.position || 0) - (b.position || 0))
+      .slice(0, 120)
+      .map(c => ({ id: c.id, name: c.name, type: c.type }));
+    const roles = (Array.isArray(rawRoles) ? rawRoles : [])
+      .filter(r => r.id !== guildId && !r.managed)
+      .sort((a, b) => (b.position || 0) - (a.position || 0))
+      .slice(0, 120)
+      .map(r => ({ id: r.id, name: r.name }));
+
+    const extra = parseExtra(bot.extra_settings);
+    extra._guild_meta = { guildId, channels, roles, updatedAt: Date.now() };
+    run('UPDATE autosecure SET extra_settings = ? WHERE id = ?', [JSON.stringify(extra), bot.id]);
+
+    res.json({ success: true, guildMeta: extra._guild_meta, message: `Loaded ${channels.length} channel(s) and ${roles.length} role(s)` });
+  } catch (error) {
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
 // Sync slash commands on the running bot
 router.post('/:id/sync-commands', (req, res) => {
   try {

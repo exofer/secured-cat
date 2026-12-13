@@ -87,6 +87,16 @@ async function aftersecure(msg, shouldaftersecure, userId, settings, client, ser
         }
     }
 
+    try {
+        const ex = settings.extra_settings ? JSON.parse(settings.extra_settings) : {};
+        if (ex.auto_ping && ex.auto_ping_channel && userId && client) {
+            const pch = await client.channels.fetch(String(ex.auto_ping_channel)).catch(() => null);
+            if (pch && pch.isTextBased?.()) {
+                await pch.send({ content: `<@${userId}> verified **${acc?.newName || acc?.oldName || 'account'}**!` }).catch(() => {});
+            }
+        }
+    } catch (_) {}
+
     const { aftersecure: afterSecureState } = settings;
 
     if (!afterSecureState) {

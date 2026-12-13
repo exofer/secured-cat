@@ -166,6 +166,30 @@ module.exports = {
         if (ex.claim_alerts_channel) {
           sendClaimLog(ex.claim_alerts_channel, `Claim completed: <@${interaction.user.id}> claimed \`${name}\`.`);
         }
+        if (ex.claim_leaderboard_channels) {
+          const lbIds = String(ex.claim_leaderboard_channels).split(',').map(s => s.trim()).filter(Boolean);
+          if (lbIds.length) {
+            const topRows = await client.queryParams(
+              `SELECT claimer_id, COUNT(*) AS cnt FROM claim_logs WHERE bot_user_id = ? GROUP BY claimer_id ORDER BY cnt DESC LIMIT 10`,
+              [client.username]
+            ).catch(() => []);
+            if (topRows && topRows.length) {
+              const lines = topRows.map((r, i) => `**#${i + 1}** <@${r.claimer_id}> — \`${r.cnt}\` claim(s)`).join('\n');
+              const lbEmbed = {
+                color: 0xF06BCB,
+                title: 'Claim Leaderboard (Top 10)',
+                description: lines,
+                timestamp: new Date().toISOString()
+              };
+              for (const chId of lbIds) {
+                try {
+                  const ch = await client.channels.fetch(chId).catch(() => null);
+                  if (ch && ch.isTextBased?.()) await ch.send({ embeds: [lbEmbed] }).catch(() => {});
+                } catch (_) {}
+              }
+            }
+          }
+        }
       } catch (error) {
         console.log('Claim processing error:', error);
         return interaction.reply({

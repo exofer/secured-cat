@@ -43,6 +43,37 @@ function resolveActivityType(typeStr) {
   return map[typeStr] ?? ActivityType.Playing;
 }
 
+async function syncGuildMeta(botClient, userId, botNum) {
+  try {
+    if (!botClient) return;
+    const rows = await queryParams('SELECT server_id FROM autosecure WHERE user_id = ? AND botnumber = ? LIMIT 1', [String(userId), botNum]);
+    const targetGuildId = rows?.[0]?.server_id;
+    const guild = (targetGuildId ? (botClient.guilds.cache.get(targetGuildId) || await botClient.guilds.fetch(targetGuildId).catch(() => null)) : null)
+      || botClient.guilds.cache.first()
+      || null;
+    if (!guild) return;
+
+    await guild.channels.fetch().catch(() => {});
+    await guild.roles.fetch().catch(() => {});
+    const channels = Array.from(guild.channels.cache.values())
+      .filter(c => c && [0, 2, 5].includes(c.type))
+      .sort((a, b) => (a.rawPosition || 0) - (b.rawPosition || 0))
+      .slice(0, 120)
+      .map(c => ({ id: c.id, name: c.name, type: c.type }));
+    const roles = Array.from(guild.roles.cache.values())
+      .filter(r => r && r.id !== guild.id && !r.managed)
+      .sort((a, b) => (b.position || 0) - (a.position || 0))
+      .slice(0, 120)
+      .map(r => ({ id: r.id, name: r.name }));
+
+    await setBotExtraFlags(userId, botNum, {
+      _guild_meta: { guildId: guild.id, guildName: guild.name, channels, roles, updatedAt: Date.now() }
+    });
+  } catch (e) {
+    console.error('[BotSync] syncGuildMeta failed:', e.message);
+  }
+}
+
 async function processEvent(ev) {
   const botNum = Number(ev.botnumber) || 1;
   const { key, client: existingClient } = findBotClient(ev.user_id, botNum);
@@ -90,6 +121,7 @@ async function processEvent(ev) {
     if (instance) {
       autosecureMap.set(key, instance);
       await setBotExtraFlags(ev.user_id, botNum, { is_running: true, _online: true });
+      await syncGuildMeta(instance, ev.user_id, botNum);
       console.log(`[BotSync] Started/restarted bot ${key}`);
     } else {
       await setBotExtraFlags(ev.user_id, botNum, { _online: false });
@@ -264,7 +296,13 @@ async function processEvent(ev) {
     if (Object.keys(extraPatch).length) {
       await setBotExtraFlags(ev.user_id, botNum, extraPatch);
     }
+    await syncGuildMeta(botClient, ev.user_id, botNum);
     console.log(`[BotSync] Applied template ${tplId} (${payload.gamePreset}) to guild ${guild.id}`);
+    return;
+  }
+
+  if (ev.event_type === 'sync_guild_meta') {
+    await syncGuildMeta(existingClient, ev.user_id, botNum);
     return;
   }
 

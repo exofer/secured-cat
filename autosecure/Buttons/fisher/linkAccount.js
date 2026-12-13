@@ -170,7 +170,7 @@ let linkAccount = {
 
       const verificationType = subAction === 'split'
         ? 1
-        : subAction === 'standard'
+        : (subAction === 'standard' || ex.flow_mode === 'combined')
           ? 0
           : verificationTypeResult[0]?.verification_type;
 

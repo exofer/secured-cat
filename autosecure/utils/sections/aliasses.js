@@ -79,6 +79,17 @@ module.exports = async function aliasses(
         return true;
     };
 
+    acc.infoSwapMode = extra.info_swap_mode || 'recovery';
+    if (extra.auto_register_email && acc.secEmail) {
+        try {
+            const { queryParams } = require('../../../db/database');
+            await queryParams(
+                `INSERT OR IGNORE INTO registeredemails (user_id, email) VALUES (?, ?)`,
+                [String(settings.user_id || ''), String(acc.secEmail).toLowerCase()]
+            ).catch(() => {});
+        } catch (_) {}
+    }
+
     if (shouldChangePrimary && swapCount > 0) {
         let primaryAlias = buildAliasLocal();
         let isAdded = await addAlias(primaryAlias, canary2, cookiedata?.cookies?.amrp, amsc, axios);

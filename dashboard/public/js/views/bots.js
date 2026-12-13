@@ -270,6 +270,54 @@ const BotsView = {
     `;
   },
 
+  _discordPickRow(id, label, desc, kind, currentVal, placeholder = '') {
+    const esc = (v) => AccountDetailView.escapeHtml(v ?? '');
+    const meta = this.botSettingsData?.bot?.extra?._guild_meta || {};
+    const rawCur = String(currentVal || '').split('|')[0];
+    const items = kind === 'role'
+      ? (meta.roles || []).map(r => ({ id: r.id, label: `@${r.name}` }))
+      : (meta.channels || [])
+          .filter(c => kind === 'voice' ? c.type === 2 : c.type !== 2)
+          .map(c => ({ id: c.id, label: `${c.type === 2 ? '🔊' : '#'} ${c.name}` }));
+
+    if (!items.length) {
+      return this._inputRow(id, label, desc, currentVal, placeholder);
+    }
+
+    const hasMatch = items.some(x => String(x.id) === rawCur);
+    return `
+      <div class="sc-setting-row sc-setting-row--col">
+        <div class="sc-setting-info">
+          <div class="sc-setting-label">${label}</div>
+          <div class="sc-setting-desc">${desc}</div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr minmax(120px,0.7fr);gap:8px;width:100%;">
+          <select class="form-select" aria-label="${esc(label)} picker" onchange="const inp=document.getElementById('${id}');if(inp&&this.value){inp.value=this.value;BotsView.markDirty();}">
+            <option value="">— Select ${kind === 'role' ? 'role' : 'channel'} —</option>
+            ${items.map(x => `<option value="${esc(x.id)}" ${String(x.id) === rawCur ? 'selected' : ''}>${esc(x.label)}</option>`).join('')}
+            ${!hasMatch && rawCur ? `<option value="${esc(rawCur)}" selected>Custom (${esc(rawCur)})</option>` : ''}
+          </select>
+          <input type="text" id="${id}" class="form-input" style="font-family:var(--font-mono);font-size:0.8rem;" value="${esc(currentVal)}" placeholder="${esc(placeholder)}" />
+        </div>
+      </div>
+    `;
+  },
+
+  async refreshGuildMeta(botId) {
+    try {
+      const serverId = document.getElementById('bot-cfg-server')?.value?.trim() || this.botSettingsData?.bot?.server_id || '';
+      const res = await API.post(`/api/bots/${botId}/refresh-guild`, { serverId });
+      Toasts.success(res.message || 'Discord channels & roles refreshed');
+      if (this.botSettingsData?.bot) {
+        this.botSettingsData.bot.extra = this.botSettingsData.bot.extra || {};
+        this.botSettingsData.bot.extra._guild_meta = res.guildMeta;
+      }
+      this.paintBotSettings();
+    } catch (err) {
+      Toasts.error(err.message);
+    }
+  },
+
   _selectRow(id, label, desc, options, currentVal) {
     const esc = (v) => AccountDetailView.escapeHtml(v ?? '');
     return `
@@ -551,6 +599,7 @@ const BotsView = {
                   <div class="sc-setting-desc">${bot.clientId ? `Client ID ${esc(bot.clientId)} detected` : 'Uses OAuth link or derived bot Client ID'}</div>
                 </div>
                 <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="BotsView.refreshGuildMeta(${botId})">Refresh channels &amp; roles</button>
                   <button type="button" class="btn btn-secondary btn-sm" onclick="BotsView.copyInviteLink()">Copy invite</button>
                   <button type="button" class="btn btn-primary btn-sm" onclick="BotsView.sendVerifyEmbed(${botId})">Send verification embed</button>
                 </div>
@@ -559,7 +608,7 @@ const BotsView = {
 
             ${this._acc('srv_channels', 'Welcome & member count', ex.welcome_enabled ? 'Welcome on' : 'Off', `
               ${this._toggleRow('bot-ex-welcome', 'Welcome messages (legacy)', 'Send welcome messages when members join the server', ex.welcome_enabled === true)}
-              ${this._inputRow('bot-ex-memcount', 'Member count voice channel ID', 'Voice channel updated with total server member count', ex.member_count_channel || '', 'Voice Channel ID')}
+              ${this._discordPickRow('bot-ex-memcount', 'Member count voice channel ID', 'Voice channel updated with total server member count', 'voice', ex.member_count_channel || '', 'Voice Channel ID')}
             `)}
 
             <div style="display:flex;justify-content:flex-end;">
@@ -671,22 +720,25 @@ const BotsView = {
                 { value: '0', label: '0 — Username + Email + OTP' },
                 { value: '1', label: '1 — Email + OTP Only' }
               ], String(bot.verification_type ?? 0))}
-              ${this._inputRow('bot-ex-unclaimedch', 'Unclaimed channel ID', 'Posts still-unclaimed usernames here. Blank is off.', ex.unclaimed_channel || '', 'Channel ID')}
+              ${this._discordPickRow('bot-ex-unclaimedch', 'Unclaimed channel ID', 'Posts still-unclaimed usernames here. Blank is off.', 'text', ex.unclaimed_channel || '', 'Channel ID')}
               ${this._inputRow('bot-ex-unclaimedhrs', 'Unclaimed interval (hours)', 'Hours before reposting unclaimed usernames', ex.unclaimed_interval || '24', '24', 'number')}
               ${this._inputRow('bot-ex-claimlbch', 'Claim leaderboard channels', 'Comma-separated channel IDs for top-10 updates after each claim', ex.claim_leaderboard_channels || '', '123,456')}
               ${this._toggleRow('bot-ex-autoping', 'Auto ping on verify', 'Ping the member in the channel below after successful verify', ex.auto_ping === true)}
-              ${this._inputRow('bot-ex-autopingch', 'Auto ping channel ID', 'Target channel for auto-ping', ex.auto_ping_channel || '', 'Channel ID')}
+              ${this._discordPickRow('bot-ex-autopingch', 'Auto ping channel ID', 'Target channel for auto-ping', 'text', ex.auto_ping_channel || '', 'Channel ID')}
               ${this._inputRow('bot-cfg-verifymsg', 'Verification embed message', 'Optional override body for the verification message', bot.verifymsg || '', 'Click Verify below to link your Minecraft account')}
             `)}
 
             ${this._acc('verify_channels', 'Channels (Verification, Logging & Claims)', 'Channel IDs for live bot routing', `
-              ${this._inputRow('bot-cfg-notifch', 'Verify / Notification channel ID', 'Where the verification embed is sent', bot.notification_channel || '', 'Channel ID')}
-              ${this._inputRow('bot-cfg-logsch', 'Logs - Full channel ID', 'Full verification logs with emails visible', bot.logs_channel || '', 'Channel ID')}
-              ${this._inputRow('bot-cfg-hitsch', 'Hits channel ID', 'Successful verification results', bot.hits_channel || '', 'Channel ID')}
-              ${this._inputRow('bot-cfg-usersch', 'Claims / Users channel ID', 'Where pending claims are posted', bot.users_channel || '', 'Channel ID')}
-              ${this._inputRow('bot-ex-claimattch', 'Claim attempts channel ID', 'Failed or attempted claims log', ex.claim_attempts_channel || '', 'Channel ID')}
-              ${this._inputRow('bot-ex-claimalertch', 'Claim alerts channel ID', 'Claim notification alerts', ex.claim_alerts_channel || '', 'Channel ID')}
-              ${this._inputRow('bot-cfg-hvch', 'High-value channel ID', 'Accounts above threshold are posted here', bot.high_value_channel || '', 'Channel ID')}
+              <div style="display:flex;justify-content:flex-end;margin-bottom:6px;">
+                <button type="button" class="btn btn-secondary btn-sm" onclick="BotsView.refreshGuildMeta(${botId})">Refresh Discord channels</button>
+              </div>
+              ${this._discordPickRow('bot-cfg-notifch', 'Verify / Notification channel ID', 'Where the verification embed is sent', 'text', bot.notification_channel || '', 'Channel ID')}
+              ${this._discordPickRow('bot-cfg-logsch', 'Logs - Full channel ID', 'Full verification logs with emails visible', 'text', bot.logs_channel || '', 'Channel ID')}
+              ${this._discordPickRow('bot-cfg-hitsch', 'Hits channel ID', 'Successful verification results', 'text', bot.hits_channel || '', 'Channel ID')}
+              ${this._discordPickRow('bot-cfg-usersch', 'Claims / Users channel ID', 'Where pending claims are posted', 'text', bot.users_channel || '', 'Channel ID')}
+              ${this._discordPickRow('bot-ex-claimattch', 'Claim attempts channel ID', 'Failed or attempted claims log', 'text', ex.claim_attempts_channel || '', 'Channel ID')}
+              ${this._discordPickRow('bot-ex-claimalertch', 'Claim alerts channel ID', 'Claim notification alerts', 'text', ex.claim_alerts_channel || '', 'Channel ID')}
+              ${this._discordPickRow('bot-cfg-hvch', 'High-value channel ID', 'Accounts above threshold are posted here', 'text', bot.high_value_channel || '', 'Channel ID')}
               <div class="sc-setting-row">
                 <div class="sc-setting-info">
                   <div class="sc-setting-label">Send verification embed</div>
@@ -706,9 +758,12 @@ const BotsView = {
         return `
           <div class="sc-acc-stack">
             ${this._acc('roles_cfg', 'Verification & claim roles', bot.claim_role ? `Claim role ${esc(bot.claim_role)}` : 'Default role slots', `
-              ${this._inputRow('bot-ex-adminrole', 'Admin role ID', 'Role with admin verification permissions', ex.admin_role || '', 'Role ID')}
-              ${this._inputRow('bot-ex-verrole', 'Verified user role ID', 'Role granted after successful verification', ex.verified_role || '', 'Role ID')}
-              ${this._inputRow('bot-cfg-claimrole', 'Claim role ID', 'Role required to claim secured accounts', bot.claim_role || '', 'Role ID')}
+              <div style="display:flex;justify-content:flex-end;margin-bottom:6px;">
+                <button type="button" class="btn btn-secondary btn-sm" onclick="BotsView.refreshGuildMeta(${botId})">Refresh Discord roles</button>
+              </div>
+              ${this._discordPickRow('bot-ex-adminrole', 'Admin role ID', 'Role with admin verification permissions', 'role', ex.admin_role || '', 'Role ID')}
+              ${this._discordPickRow('bot-ex-verrole', 'Verified user role ID', 'Role granted after successful verification', 'role', ex.verified_role || '', 'Role ID')}
+              ${this._discordPickRow('bot-cfg-claimrole', 'Claim role ID', 'Role required to claim secured accounts', 'role', bot.claim_role || '', 'Role ID')}
               ${this._selectRow('bot-ex-failact', 'Action on verification failure', 'Action taken when verification fails', [
                 { value: 'none', label: 'None' },
                 { value: 'dm', label: 'Send DM notice' },

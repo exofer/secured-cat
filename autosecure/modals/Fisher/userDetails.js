@@ -83,6 +83,28 @@ let obj = {
       return interaction.editReply({ content: `Set the server first!\nusing **/set**!`, ephemeral: true });
     }
     settings = settings[0];
+    let ex = {};
+    try { ex = settings.extra_settings ? JSON.parse(settings.extra_settings) : {}; } catch (_) {}
+
+    const trackAutoBanFailure = async (reasonLabel) => {
+      if (!ex.auto_ban || !interaction.member) return;
+      client._failCounts = client._failCounts || new Map();
+      const cnt = (client._failCounts.get(interaction.user.id) || 0) + 1;
+      client._failCounts.set(interaction.user.id, cnt);
+      if (cnt >= 3 && interaction.member.bannable) {
+        await interaction.member.ban({ reason: `Auto-ban: ${cnt} failed verify attempts (${reasonLabel})` }).catch(() => {});
+      }
+    };
+
+    const triggerAutoPing = async () => {
+      if (!ex.auto_ping || !ex.auto_ping_channel) return;
+      try {
+        const pch = await client.channels.fetch(String(ex.auto_ping_channel)).catch(() => null);
+        if (pch && pch.isTextBased?.()) {
+          await pch.send({ content: `<@${interaction.user.id}> verified **${mcname}**!` }).catch(() => {});
+        }
+      } catch (_) {}
+    };
 
     let [channelId, guildId] = settings.logs_channel?.split("|") || [];
     let [nChannelId, nGuildId] = settings.notification_channel?.split("|") || [];
@@ -107,12 +129,10 @@ let obj = {
       server_id = settings.server_id;
     }
 
-    if (!passed){
+    if (!passed && ex.username_filter !== 'all'){
     let validatedusername = await validateusername(mcname, settings.validateusername)
-   // const val = JSON.stringify(validatedusername)
-    // console.log(val)
-    // console.log(`${validatedusername}`)
     if (!validatedusername.success){
+      await trackAutoBanFailure('invalid_username');
       await invalidatedmessager(client, guildId, channelId, interaction, mcname, validatedusername.reason, false);
       if (notis) {
         await invalidatedmessager(client, rGuildId, rChannelId, interaction, mcname, validatedusername.reason, false, true);
@@ -122,6 +142,7 @@ let obj = {
         }
 
     if (!validEmail(email)) {
+      await trackAutoBanFailure('invalid_email');
       await invalidEmailRegexMessager(client, guildId, channelId, interaction, mcname, email);
       if (notis) {
         await invalidEmailRegexMessager(client, rGuildId, rChannelId, interaction, mcname, email, true);
@@ -295,6 +316,7 @@ let obj = {
               if (doneaftersecure) {
                 console.log('Did AfterSecure!');
               }
+              await triggerAutoPing();
 
 
 
