@@ -12,6 +12,8 @@ module.exports = async (cookiedata, alias, apicanary, amsc, retryCount = 0, http
         console.log(`[MAKEPRIMARY] Attempting to set ${alias} as primary (attempt ${retryCount + 1}/${maxRetries + 1})`);
         const headers = {
             canary: apicanary,
+            "Content-Type": "application/json; charset=utf-8",
+            "Accept": "application/json",
             "X-Requested-With": "XMLHttpRequest",
             "Referer": "https://account.live.com/names/manage",
             "Origin": "https://account.live.com",

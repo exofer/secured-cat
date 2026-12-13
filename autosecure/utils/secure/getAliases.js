@@ -29,7 +29,9 @@ async function getAliases(axios) {
             }
         }
 
-        const jsObjectMatch = html.match(/var\s+t0\s*=\s*({[^;]+})/);
+        const jsObjectMatch =
+            html.match(/var\s+t0\s*=\s*(\{[\s\S]*?\});\s*(?:<\/script>|var\s+)/) ||
+            html.match(/var\s+t0\s*=\s*({[^;]+})/);
         if (jsObjectMatch && jsObjectMatch[1]) {
             const accountData = JSON.parse(jsObjectMatch[1]);
 
