@@ -97,6 +97,8 @@ async function processData(data) {
             location2.includes("login.live.com") ? { headers: { Cookie: cookie } } : {}
         );
         if (thirdRedirect.statusCode !== 302) {
+            const locHost = (() => { try { return new URL(location2).hostname + new URL(location2).pathname; } catch { return String(location2).slice(0, 80); } })();
+            console.log(`[GETXBL] thirdRedirect status=${thirdRedirect.statusCode} loc2=${locHost}`);
             return { error: "Third access token redirect did not return a 302 status." };
         }
         

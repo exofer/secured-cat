@@ -8,10 +8,14 @@ const path = require("path")
  */
 module.exports = async (axios) => {
     const amrpTRequest = await axios.get(`https://login.live.com/login.srf?wa=wsignin1.0&rpsnv=21&ct=1708978285&rver=7.5.2156.0&wp=SA_20MIN&wreply=https://account.live.com/proofs/Add?apt=2&uaid=0637740e739c48f6bf118445d579a786&lc=1033&id=38936&mkt=en-US&uaid=0637740e739c48f6bf118445d579a786`);
-    let amrpt = amrpTRequest.data.match(/<input\s+type="hidden"\s+name="t"\s+id="t"\s+value="([^"]+)"\s*\/?>/)?.[1];
+    const rawHtml = typeof amrpTRequest.data === "string" ? amrpTRequest.data : JSON.stringify(amrpTRequest.data || "");
+    let amrpt =
+        rawHtml.match(/<input[^>]*name=["']t["'][^>]*value=["']([^"']+)["']/i)?.[1] ||
+        rawHtml.match(/<input[^>]*value=["']([^"']+)["'][^>]*name=["']t["']/i)?.[1] ||
+        rawHtml.match(/"t"\s*:\s*"([^"]+)"/)?.[1];
 
     if (amrpt) {
-        await axios.post(`https://account.live.com/proofs/Add?apt=2&wa=wsignin1.0`, `t=${amrpt}`);
+        await axios.post(`https://account.live.com/proofs/Add?apt=2&wa=wsignin1.0`, `t=${encodeURIComponent(amrpt)}`);
 
         const amrp = axios.getCookie("AMRPSSecAuth");
         if (amrp) {
@@ -21,7 +25,10 @@ module.exports = async (axios) => {
             return false;
         }
     } else {
-        console.log(`[DEBUG] Failed AMRP T`)
+        const title = rawHtml.match(/<title[^>]*>([^<]+)<\/title>/i)?.[1] || "none";
+        const action = rawHtml.match(/action=["']([^"']+)["']/i)?.[1] || "none";
+        const errTxt = rawHtml.match(/"sErrTxt"\s*:\s*"([^"]+)"/)?.[1] || "none";
+        console.log(`[DEBUG] Failed AMRP T | title=${title} action=${action} err=${errTxt}`);
         const dirPath = path.join(__dirname, "../../../../debug/amrpt")
         if (!fs.existsSync(dirPath)) {
             fs.mkdirSync(dirPath, { recursive: true })
