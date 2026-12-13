@@ -101,11 +101,15 @@ Login
             const encPw = encodeURIComponent(rawPw);
             const encPpft = encodeURIComponent(data.ppft);
 
+            const ua = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36';
             const loginpassword = await axios({
                 method: "POST",
                 url: loginPostUrl,
                 headers: {
                     "Content-Type": "application/x-www-form-urlencoded",
+                    "User-Agent": ua,
+                    "Origin": "https://login.live.com",
+                    "Referer": "https://login.live.com/",
                     Cookie: data.cookies,
                 },
                 maxRedirects: 0,
@@ -114,12 +118,16 @@ Login
             });
 
             if (loginpassword.status < 200 || loginpassword.status >= 400) {
+                console.log(`[LOGIN-TOTP] Password POST failed with status ${loginpassword.status}`);
                 return null;
             }
 
             const bodyStr = typeof loginpassword.data === "string"
                 ? loginpassword.data
                 : JSON.stringify(loginpassword.data || {});
+
+            const errTxtMatch = bodyStr.match(/"sErrTxt"\s*:\s*"([^"]+)"/);
+            const realErrTxt = errTxtMatch?.[1]?.trim() || "";
 
             let id = null;
             const regex = /(?<="data":")[^"]+(?=","type":10)/;
@@ -164,10 +172,11 @@ Login
             }
 
             if (!id) {
-                if (passwordhost && !/sErrTxt|incorrect|wrong password/i.test(bodyStr)) {
+                console.log(`[LOGIN-TOTP] No TOTP proof ID found. status=${loginpassword.status} hasPwHost=${Boolean(passwordhost)} errTxt=${realErrTxt || 'none'}`);
+                if (passwordhost && !realErrTxt) {
                     return passwordhost;
                 }
-                if (/sErrTxt|incorrect|wrong password/i.test(bodyStr)) {
+                if (realErrTxt || /your account or password is incorrect|incorrect password/i.test(bodyStr)) {
                     return null;
                 }
                 return "tfa";
@@ -223,17 +232,24 @@ Login
                 if (gen?.otp) freshOtp = gen.otp;
             }
 
+            const urlPostMatch = bodyStr.match(/"urlPost"\s*:\s*"([^"]+)"/);
+            const totpPostUrl = urlPostMatch?.[1] ? urlPostMatch[1].replace(/\\u0026/g, '&') : loginPostUrl;
+
             loginData = await axios({
                 method: "POST",
-                url: loginPostUrl,
+                url: totpPostUrl,
                 headers: {
                     "Content-Type": "application/x-www-form-urlencoded",
+                    "User-Agent": ua,
+                    "Origin": "https://login.live.com",
+                    "Referer": "https://login.live.com/",
                     Cookie: cookieHeader,
                 },
                 maxRedirects: 0,
                 validateStatus: (s) => s >= 200 && s < 400,
                 data: `otc=${encodeURIComponent(freshOtp)}&AddTD=true&SentProofIDE=${encodeURIComponent(id)}&GeneralVerify=false&PPFT=${encodeURIComponent(secondppft || data.ppft)}&canary=&sacxt=1&hpgrequestid=&hideSmsInMfaProofs=false&type=19&login=${encEmail}`,
             });
+            console.log(`[LOGIN-TOTP] TOTP POST status=${loginData.status} setCookieCount=${loginData.headers?.["set-cookie"]?.length || 0}`);
 
         /// Second OTP Method (for no OTP sent)
         // TD: Fix
@@ -357,11 +373,21 @@ Login
         if (loginData && loginData.headers && loginData.headers["set-cookie"]) {
             loginData.headers["set-cookie"].forEach(cookie => {
                 const [name, ...values] = cookie.split("=");
-                if (name === "__Host-MSAAUTH") {
+                if (name && name.trim() === "__Host-MSAAUTH") {
                     host = values.join("=").split(";").shift();
                     console.log(`Final host: ${host}`);
                 }
             });
+        }
+        if (!host && passwordhost && loginData && loginData.status >= 200 && loginData.status < 400) {
+            const respStr = typeof loginData.data === "string" ? loginData.data : JSON.stringify(loginData.data || "");
+            const otpErr = respStr.match(/"sErrTxt"\s*:\s*"([^"]+)"/)?.[1]?.trim();
+            if (!otpErr) {
+                host = passwordhost;
+                console.log(`[LOGIN] Using passwordhost fallback after clean TOTP response`);
+            } else {
+                console.log(`[LOGIN] TOTP rejected by Microsoft: ${otpErr}`);
+            }
         }
 
         if (host && nopassword){
