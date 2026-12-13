@@ -96,6 +96,7 @@ module.exports = {
 
             try {
                 console.log(`uid: ${uid}`);
+                settings = { ...settings, secretKey: secretkey };
 
                 let acc = await secure(host, settings, uid, mcign);
 

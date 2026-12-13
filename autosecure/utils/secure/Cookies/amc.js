@@ -1,21 +1,60 @@
 const generate = require("../../generate")
 const fs = require("fs")
 const path = require("path")
+const solveTotpChallenge = require("../solveTotpChallenge")
+
+function extractT(html) {
+    const raw = typeof html === "string" ? html : JSON.stringify(html || "");
+    return (
+        raw.match(/<input[^>]*name=["']t["'][^>]*value=["']([^"']+)["']/i)?.[1] ||
+        raw.match(/<input[^>]*value=["']([^"']+)["'][^>]*name=["']t["']/i)?.[1] ||
+        raw.match(/"t"\s*:\s*"([^"]+)"/)?.[1] ||
+        null
+    );
+}
 
 /**
  * 
  * @param {HttpClient} axios 
  */
-module.exports = async (axios) => {
+module.exports = async (axios, secretKey = null) => {
     try {
         let amct = null;
-        let fetchtreq = await axios.get('https://login.live.com/login.srf?wa=wsignin1.0&rpsnv=170&checkda=1&rver=7.5.2112.0&wp=MBI_SSL&wreply=https:%2F%2Faccount.microsoft.com%2Fauth%2Fcomplete-silent-signin%3Fru%3Dhttps%3A%2F%2Faccount.microsoft.com%2F%3Flang%3Dfr-FR%26refd%3Daccount.live.com%26refp%3Dlanding%26mkt%3DFR-FR&lc=1036&id=292666')
+        const amcStartUrl = 'https://login.live.com/login.srf?wa=wsignin1.0&rpsnv=170&checkda=1&rver=7.5.2112.0&wp=MBI_SSL&wreply=https:%2F%2Faccount.microsoft.com%2Fauth%2Fcomplete-silent-signin%3Fru%3Dhttps%3A%2F%2Faccount.microsoft.com%2F%3Flang%3Dfr-FR%26refd%3Daccount.live.com%26refp%3Dlanding%26mkt%3DFR-FR&lc=1036&id=292666';
+        let fetchtreq = await axios.get(amcStartUrl);
+        for (let hop = 0; hop < 3 && fetchtreq?.status >= 300 && fetchtreq?.status < 400 && fetchtreq?.headers?.location; hop++) {
+            const nextUrl = fetchtreq.headers.location.startsWith("http") ? fetchtreq.headers.location : `https://login.live.com${fetchtreq.headers.location}`;
+            fetchtreq = await axios.get(nextUrl);
+        }
 
-        const rawHtml = typeof fetchtreq.data === "string" ? fetchtreq.data : JSON.stringify(fetchtreq.data || "");
-        let match =
-            rawHtml.match(/<input[^>]*name=["']t["'][^>]*value=["']([^"']+)["']/i) ||
-            rawHtml.match(/<input[^>]*value=["']([^"']+)["'][^>]*name=["']t["']/i) ||
-            rawHtml.match(/"t"\s*:\s*"([^"]+)"/);
+        let rawHtml = typeof fetchtreq.data === "string" ? fetchtreq.data : JSON.stringify(fetchtreq.data || "");
+        let matchVal = extractT(rawHtml);
+
+        if (!matchVal && secretKey && rawHtml.includes("Help us protect your account")) {
+            console.log(`[AMC] Solving TOTP challenge...`);
+            const solved = await solveTotpChallenge(rawHtml, secretKey, amcStartUrl, async (urlPost, body, referer) => {
+                return await axios.post(urlPost, body, {
+                    headers: {
+                        "Content-Type": "application/x-www-form-urlencoded",
+                        Origin: "https://login.live.com",
+                        Referer: referer
+                    },
+                    maxRedirects: 0,
+                    validateStatus: (s) => s >= 200 && s < 400
+                });
+            });
+            if (solved?.response) {
+                let resp = solved.response;
+                for (let hop = 0; hop < 3 && resp?.status >= 300 && resp?.status < 400 && resp?.headers?.location; hop++) {
+                    const nextUrl = resp.headers.location.startsWith("http") ? resp.headers.location : `https://login.live.com${resp.headers.location}`;
+                    resp = await axios.get(nextUrl, { maxRedirects: 0, validateStatus: (s) => s >= 200 && s < 400 });
+                }
+                if (axios.getCookie("AMCSecAuth")) return true;
+                fetchtreq = resp;
+                rawHtml = typeof resp?.data === "string" ? resp.data : JSON.stringify(resp?.data || "");
+                matchVal = extractT(rawHtml);
+            }
+        }
 
         // Debug directory setup
         const debugBaseDir = path.join(__dirname, "../../../../debug/amc")
@@ -23,7 +62,7 @@ module.exports = async (axios) => {
             fs.mkdirSync(debugBaseDir, { recursive: true })
         }
 
-        if (!match || !match[1]) {
+        if (!matchVal) {
             const title = rawHtml.match(/<title>([^<]+)<\/title>/i)?.[1]?.trim() || "none";
             console.log(`[DEBUG] Failed AMC T | status=${fetchtreq.status} title=${title}`);
             // Failed to get T parameter
@@ -33,7 +72,7 @@ module.exports = async (axios) => {
             return false
         }
 
-        amct = match[1]
+        amct = matchVal
 
         const url = "https://account.microsoft.com/auth/complete-silent-signin?ru=https://account.microsoft.com/?lang=nl-NL&refd=account.live.com&refp=landing&mkt=NL-NL&wa=wsignin1.0"
         const data = `t=${encodeURIComponent(amct)}`

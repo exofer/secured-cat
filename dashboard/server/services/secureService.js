@@ -265,7 +265,7 @@ async function secureWithRecoveryCode({ userId, email, recoveryCode, mcign, uid:
 
     const uid = providedUid || generateUid();
     if (host) {
-      const result = await secure(host, settings, uid, mcign);
+      const result = await secure(host, { ...settings, secretKey }, uid, mcign);
       if (result?.email === 'No Minecraft!') {
         return { success: false, error: 'Recovery swap completed, but no Minecraft profile detected (enable "Secure If No MC" to save non-MC accounts).' };
       }
@@ -337,7 +337,7 @@ async function secureWithZyger({ userId, email, password, secretKey, mcign, uid:
 
     const uid = providedUid || generateUid();
     if (host) {
-      const result = await secure(host, settings, uid, mcign);
+      const result = await secure(host, { ...settings, secretKey }, uid, mcign);
       if (result?.status === 'unauthed') {
         return { success: false, error: 'Microsoft session was unauthenticated.' };
       }

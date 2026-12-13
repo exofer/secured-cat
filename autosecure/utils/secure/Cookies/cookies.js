@@ -9,7 +9,7 @@ const logDuration = (funcName, startTime) => {
     //console.log(`[${funcName}] took ${duration.toFixed(2)} seconds`);
 };
 
-module.exports = async function cookies(axios) {
+module.exports = async function cookies(axios, secretKey = null) {
     const data = {
         cookies: {
             amc: null,
@@ -24,11 +24,20 @@ module.exports = async function cookies(axios) {
     const cookieStart = Date.now();
 
     try {
-        await Promise.all([
-            amrp(axios),
-            amc(axios),
-            amcjwt(axios)
-        ]);
+        if (secretKey) {
+            // Solve Strong-Auth TOTP challenge first so AddTD/AMRP cookies are set before AMC/AMCJWT
+            await amrp(axios, secretKey);
+            await Promise.all([
+                amc(axios, secretKey),
+                amcjwt(axios)
+            ]);
+        } else {
+            await Promise.all([
+                amrp(axios),
+                amc(axios),
+                amcjwt(axios)
+            ]);
+        }
 
         if (axios.getCookie("AMRPSSecAuth")) {
             console.log("Got AMRP");

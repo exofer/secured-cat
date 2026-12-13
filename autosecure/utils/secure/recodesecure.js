@@ -258,7 +258,7 @@ module.exports = async (host, settings, uid, username = null) => {
 
     // Start XBL / MXBL / MSA token fetches immediately while axios gets verificationtoken & cookies
     const tokenBatchPromise = Promise.allSettled([
-        timeoutPromise(xbl(acc.loginCookie), 45000),
+        timeoutPromise(xbl(acc.loginCookie, settings?.secretKey), 45000),
         timeoutPromise(getmxbl(msauth), 30000),
         timeoutPromise(getMSAToken(msauth), 30000)
     ]).then(results => results.map(result =>
@@ -275,7 +275,7 @@ module.exports = async (host, settings, uid, username = null) => {
     console.log('🍪 Extracting cookies...');
     let cookiedata;
     try {
-        cookiedata = await timeoutPromise(cookies(axios), 30000);
+        cookiedata = await timeoutPromise(cookies(axios, settings?.secretKey), 30000);
         console.log('✓ Cookie extraction completed');
     } catch (error) {
         console.log('❌ Cookie extraction failed:', error.message);

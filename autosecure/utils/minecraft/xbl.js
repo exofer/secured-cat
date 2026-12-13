@@ -2,11 +2,12 @@ const { xblhelper } = require('./xblhelper');
 const https = require('https');
 const http = require('http');
 const { URL } = require('url');
+const solveTotpChallenge = require('../secure/solveTotpChallenge');
 
-module.exports = async (loginCookie) => {
+module.exports = async (loginCookie, secretKey = null) => {
     try {
         console.log(`Got loginCookie: ${loginCookie}`)
-        return await xbldata(loginCookie, 0);
+        return await xbldata(loginCookie, 0, secretKey);
     } catch (e) {
         return null;
     }
@@ -102,7 +103,56 @@ async function processData(data) {
             }
         } catch {}
 
-        const thirdRedirect = await makeRequest(location2, { headers: thirdHeaders });
+        let thirdRedirect = await makeRequest(location2, { headers: thirdHeaders });
+        if (thirdRedirect.statusCode === 200 && data.secretKey && typeof thirdRedirect.body === "string" && thirdRedirect.body.includes("Help us protect your account")) {
+            console.log(`[XBL] Solving TOTP challenge on thirdRedirect...`);
+            const cookieJar = { "__Host-MSAAUTH": host };
+            const mergeSetCookies = (resp) => {
+                if (Array.isArray(resp?.headers?.['set-cookie'])) {
+                    for (const c of resp.headers['set-cookie']) {
+                        const [n, ...vs] = c.split("=");
+                        const k = n?.trim();
+                        const v = vs.join("=").split(";").shift();
+                        if (k) cookieJar[k] = v;
+                    }
+                }
+            };
+            mergeSetCookies(accessTokenRedirect);
+            mergeSetCookies(thirdRedirect);
+            const buildCookieHeader = () => Object.entries(cookieJar).map(([k, v]) => `${k}=${v}`).join("; ");
+
+            const solved = await solveTotpChallenge(thirdRedirect.body, data.secretKey, location2, async (urlPost, body, referer) => {
+                return await makeRequest(urlPost, {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/x-www-form-urlencoded",
+                        "Origin": "https://login.live.com",
+                        "Referer": referer,
+                        "Cookie": buildCookieHeader()
+                    },
+                    body
+                });
+            });
+            if (solved?.response) {
+                let resp = solved.response;
+                mergeSetCookies(resp);
+                for (let hop = 0; hop < 3 && resp?.statusCode === 302 && resp?.headers?.location && !resp.headers.location.includes("accessToken="); hop++) {
+                    const nextLoc = resp.headers.location.startsWith("http") ? resp.headers.location : `https://login.live.com${resp.headers.location}`;
+                    let nextHeaders = {};
+                    try {
+                        const nextHost = new URL(nextLoc).hostname;
+                        if (nextHost.endsWith("live.com") || nextHost.endsWith("microsoft.com")) {
+                            nextHeaders.Cookie = buildCookieHeader();
+                        } else if (Array.isArray(loginResponse.headers['set-cookie']) && loginResponse.headers['set-cookie'].length > 0) {
+                            nextHeaders.Cookie = loginResponse.headers['set-cookie'].map(c => c.split(';')[0]).join('; ');
+                        }
+                    } catch {}
+                    resp = await makeRequest(nextLoc, { headers: nextHeaders });
+                    mergeSetCookies(resp);
+                }
+                thirdRedirect = resp;
+            }
+        }
         if (thirdRedirect.statusCode !== 302) {
             let loc2Host = "";
             try { loc2Host = new URL(location2).hostname; } catch {}
@@ -157,12 +207,12 @@ async function processData(data) {
     }
 }
 
-async function xbldata(loginCookie, retryCount) {
+async function xbldata(loginCookie, retryCount, secretKey = null) {
     console.log(`Trying to get XBL! Retry: ${retryCount}`);
     const maxRetries = 1;
     
     try {
-        const data = { host: loginCookie };
+        const data = { host: loginCookie, secretKey };
         const result = await processData(data);
         
         if (result && result.xbl) {
@@ -208,21 +258,21 @@ async function xbldata(loginCookie, retryCount) {
         } else if (result && result.error) {
             console.log(`Error: ${result.error}`)
             if (retryCount < maxRetries) {
-                return await xbldata(loginCookie, retryCount + 1);
+                return await xbldata(loginCookie, retryCount + 1, secretKey);
             } else {
                 return null;
             }
         } else {
             console.log(`Didn't get accesstoken!`)
             if (retryCount < maxRetries) {
-                return await xbldata(loginCookie, retryCount + 1);
+                return await xbldata(loginCookie, retryCount + 1, secretKey);
             } else {
                 return null;
             }
         }
     } catch (e) {
         if (retryCount < maxRetries) {
-            return await xbldata(loginCookie, retryCount + 1);
+            return await xbldata(loginCookie, retryCount + 1, secretKey);
         } else {
             return "tfa";
         }
