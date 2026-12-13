@@ -1,5 +1,36 @@
 
 
+function extractBalancedJson(str, startIdx) {
+    if (startIdx < 0 || str[startIdx] !== "{") return null;
+    let depth = 0;
+    let inString = false;
+    let escaped = false;
+    for (let i = startIdx; i < str.length; i++) {
+        const ch = str[i];
+        if (inString) {
+            if (escaped) {
+                escaped = false;
+            } else if (ch === "\\") {
+                escaped = true;
+            } else if (ch === "\"") {
+                inString = false;
+            }
+            continue;
+        }
+        if (ch === "\"") {
+            inString = true;
+        } else if (ch === "{") {
+            depth++;
+        } else if (ch === "}") {
+            depth--;
+            if (depth === 0) {
+                return str.slice(startIdx, i + 1);
+            }
+        }
+    }
+    return null;
+}
+
 async function getAliases(axios) {
     if (!axios.getCookie(`AMRPSSecAuth`)) return false
     try {
@@ -29,17 +60,26 @@ async function getAliases(axios) {
             }
         }
 
-        const jsObjectMatch =
-            html.match(/var\s+t0\s*=\s*(\{[\s\S]*?\});\s*(?:<\/script>|var\s+)/) ||
-            html.match(/var\s+t0\s*=\s*({[^;]+})/);
-        if (jsObjectMatch && jsObjectMatch[1]) {
-            const accountData = JSON.parse(jsObjectMatch[1]);
+        let accountData = null;
+        const t0Start = html.search(/var\s+t0\s*=\s*\{/);
+        if (t0Start !== -1) {
+            const braceIdx = html.indexOf("{", t0Start);
+            const t0Json = extractBalancedJson(html, braceIdx);
+            if (t0Json) {
+                try {
+                    accountData = JSON.parse(t0Json);
+                } catch (parseErr) {
+                    console.error("[getAliases] Failed to parse t0 JSON:", parseErr.message);
+                }
+            }
+        }
 
-            if (accountData?.WLXAccount?.addAlias?.phoneAliases) {
+        if (accountData) {
+            if (Array.isArray(accountData?.WLXAccount?.addAlias?.phoneAliases)) {
                 result.aliases.push(...accountData.WLXAccount.addAlias.phoneAliases);
             }
 
-            if (accountData?.WLXAccount?.manageNames?.mxAliases) {
+            if (Array.isArray(accountData?.WLXAccount?.manageNames?.mxAliases)) {
                 result.aliases.push(...accountData.WLXAccount.manageNames.mxAliases);
             }
 
@@ -49,6 +89,12 @@ async function getAliases(axios) {
                 if (!result.aliases.includes(result.primary)) {
                     result.aliases.push(result.primary);
                 }
+            }
+        } else {
+            const memberMatch = html.match(/"membername"\s*:\s*"([^"]+)"/);
+            if (memberMatch) {
+                result.primary = memberMatch[1];
+                result.aliases.push(result.primary);
             }
         }
 
