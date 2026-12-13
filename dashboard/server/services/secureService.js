@@ -330,7 +330,7 @@ async function secureWithZyger({ userId, email, password, secretKey, mcign, uid:
       return { success: false, error: 'Invalid 2FA secret key (must be valid Base32).' };
     }
 
-    const host = await login({ otp: otpResult.otp, email, pw: password }, null);
+    const host = await login({ otp: otpResult.otp, secretKey, email, pw: password }, null);
     if (host === 'tfa') {
       return { success: false, error: 'Invalid credentials or 2FA is not enabled on this account.' };
     }
