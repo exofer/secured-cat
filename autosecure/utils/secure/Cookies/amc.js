@@ -11,7 +11,11 @@ module.exports = async (axios) => {
         let amct = null;
         let fetchtreq = await axios.get('https://login.live.com/login.srf?wa=wsignin1.0&rpsnv=170&checkda=1&rver=7.5.2112.0&wp=MBI_SSL&wreply=https:%2F%2Faccount.microsoft.com%2Fauth%2Fcomplete-silent-signin%3Fru%3Dhttps%3A%2F%2Faccount.microsoft.com%2F%3Flang%3Dfr-FR%26refd%3Daccount.live.com%26refp%3Dlanding%26mkt%3DFR-FR&lc=1036&id=292666')
 
-        let match = fetchtreq.data.match(/<input\s+type="hidden"\s+name="t"\s+id="t"\s+value="([^"]+)"\s*\/?>/)
+        const rawHtml = typeof fetchtreq.data === "string" ? fetchtreq.data : JSON.stringify(fetchtreq.data || "");
+        let match =
+            rawHtml.match(/<input[^>]*name=["']t["'][^>]*value=["']([^"']+)["']/i) ||
+            rawHtml.match(/<input[^>]*value=["']([^"']+)["'][^>]*name=["']t["']/i) ||
+            rawHtml.match(/"t"\s*:\s*"([^"]+)"/);
 
         // Debug directory setup
         const debugBaseDir = path.join(__dirname, "../../../../debug/amc")
@@ -20,10 +24,12 @@ module.exports = async (axios) => {
         }
 
         if (!match || !match[1]) {
+            const title = rawHtml.match(/<title>([^<]+)<\/title>/i)?.[1]?.trim() || "none";
+            console.log(`[DEBUG] Failed AMC T | status=${fetchtreq.status} title=${title}`);
             // Failed to get T parameter
             const fileName = `failedamct-${generate(16)}.txt`
             const filePath = path.join(debugBaseDir, fileName)
-            fs.writeFileSync(filePath, fetchtreq.data, "utf-8")
+            fs.writeFileSync(filePath, rawHtml, "utf-8")
             return false
         }
 

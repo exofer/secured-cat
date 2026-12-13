@@ -44,6 +44,9 @@ module.exports = async (httpClient) => {
    // console.log("First response status:", firstResponse.status);
 
     if (!firstResponse.headers.location) {
+      const rawHtml = typeof firstResponse.data === "string" ? firstResponse.data : JSON.stringify(firstResponse.data || "");
+      const title = rawHtml.match(/<title>([^<]+)<\/title>/i)?.[1]?.trim() || "none";
+      console.log(`[DEBUG] Failed AMCJWT | status=${firstResponse.status} title=${title}`);
       console.log("Redirect location not found in first response.");
       return false;
     }

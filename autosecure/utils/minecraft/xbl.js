@@ -92,8 +92,24 @@ async function processData(data) {
             return { error: "No location header found for final redirect." };
         }
         
-        const thirdRedirect = await makeRequest(location2);
+        let thirdHeaders = {};
+        try {
+            const loc2Host = new URL(location2).hostname;
+            if (loc2Host.endsWith("live.com") || loc2Host.endsWith("microsoft.com")) {
+                thirdHeaders.Cookie = cookie;
+            } else if (Array.isArray(loginResponse.headers['set-cookie']) && loginResponse.headers['set-cookie'].length > 0) {
+                thirdHeaders.Cookie = loginResponse.headers['set-cookie'].map(c => c.split(';')[0]).join('; ');
+            }
+        } catch {}
+
+        const thirdRedirect = await makeRequest(location2, { headers: thirdHeaders });
         if (thirdRedirect.statusCode !== 302) {
+            let loc2Host = "";
+            try { loc2Host = new URL(location2).hostname; } catch {}
+            const bodyStr = typeof thirdRedirect.body === "string" ? thirdRedirect.body : "";
+            const title = bodyStr.match(/<title>([^<]+)<\/title>/i)?.[1]?.trim() || "none";
+            const errTxt = bodyStr.match(/"sErrTxt"\s*:\s*"([^"]*)"/)?.[1] || "none";
+            console.log(`[XBL] thirdRedirect status=${thirdRedirect.statusCode} host=${loc2Host} title=${title} err=${errTxt}`);
             return { error: "Third access token redirect did not return a 302 status." };
         }
         

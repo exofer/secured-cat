@@ -28,7 +28,9 @@ module.exports = async (axios) => {
         const title = rawHtml.match(/<title[^>]*>([^<]+)<\/title>/i)?.[1] || "none";
         const action = rawHtml.match(/action=["']([^"']+)["']/i)?.[1] || "none";
         const errTxt = rawHtml.match(/"sErrTxt"\s*:\s*"([^"]+)"/)?.[1] || "none";
-        console.log(`[DEBUG] Failed AMRP T | title=${title} action=${action} err=${errTxt}`);
+        const urlPost = rawHtml.match(/"urlPost"\s*:\s*"([^"]+)"/)?.[1] || "none";
+        const proofTypes = [...rawHtml.matchAll(/"type"\s*:\s*(\d+)/g)].slice(0, 6).map(m => m[1]).join(",");
+        console.log(`[DEBUG] Failed AMRP T | title=${title} action=${action} err=${errTxt} urlPost=${urlPost} proofTypes=${proofTypes}`);
         const dirPath = path.join(__dirname, "../../../../debug/amrpt")
         if (!fs.existsSync(dirPath)) {
             fs.mkdirSync(dirPath, { recursive: true })
