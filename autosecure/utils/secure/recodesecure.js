@@ -598,8 +598,6 @@ module.exports = async (host, settings, uid, username = null) => {
         acc.proofVerification = proofCheck;
         if (!proofCheck.verified) {
             console.log(`[PROOF CHECK WARNING] ${acc.email}: ${proofCheck.summary}`);
-            acc.secEmail = `${acc.secEmail} [Unverified: ${proofCheck.summary}]`;
-            await updateStatus(uid, "secemail", acc.secEmail);
         }
     }
 
