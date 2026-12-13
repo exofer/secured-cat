@@ -48,6 +48,34 @@ module.exports = async (axios, secretKey = null) => {
             amrpTRequest = resp;
             rawHtml = typeof resp?.data === "string" ? resp.data : JSON.stringify(resp?.data || "");
             amrpt = extractT(rawHtml);
+
+            if (!amrpt && rawHtml.includes("sFT") && rawHtml.includes("urlPost")) {
+                console.log(`[AMRP] Solving post-TOTP KMSI interstitial...`);
+                const kmsi = await solveTotpChallenge.solveKmsi(rawHtml, amrpUrl, async (urlPost, body, referer) => {
+                    return await axios.post(urlPost, body, {
+                        headers: {
+                            "Content-Type": "application/x-www-form-urlencoded",
+                            Origin: "https://login.live.com",
+                            Referer: referer
+                        },
+                        maxRedirects: 0,
+                        validateStatus: (s) => s >= 200 && s < 400
+                    });
+                });
+                if (kmsi?.response) {
+                    let kResp = kmsi.response;
+                    for (let hop = 0; hop < 3 && kResp?.status >= 300 && kResp?.status < 400 && kResp?.headers?.location; hop++) {
+                        const nextUrl = kResp.headers.location.startsWith("http") ? kResp.headers.location : `https://login.live.com${kResp.headers.location}`;
+                        kResp = await axios.get(nextUrl, { maxRedirects: 0, validateStatus: (s) => s >= 200 && s < 400 });
+                    }
+                    if (axios.getCookie("AMRPSSecAuth")) {
+                        return true;
+                    }
+                    amrpTRequest = kResp;
+                    rawHtml = typeof kResp?.data === "string" ? kResp.data : JSON.stringify(kResp?.data || "");
+                    amrpt = extractT(rawHtml);
+                }
+            }
         }
     }
 

@@ -134,21 +134,44 @@ async function processData(data) {
                 });
             });
             if (solved?.response) {
-                let resp = solved.response;
-                mergeSetCookies(resp);
-                for (let hop = 0; hop < 3 && resp?.statusCode === 302 && resp?.headers?.location && !resp.headers.location.includes("accessToken="); hop++) {
-                    const nextLoc = resp.headers.location.startsWith("http") ? resp.headers.location : `https://login.live.com${resp.headers.location}`;
-                    let nextHeaders = {};
-                    try {
-                        const nextHost = new URL(nextLoc).hostname;
-                        if (nextHost.endsWith("live.com") || nextHost.endsWith("microsoft.com")) {
-                            nextHeaders.Cookie = buildCookieHeader();
-                        } else if (Array.isArray(loginResponse.headers['set-cookie']) && loginResponse.headers['set-cookie'].length > 0) {
-                            nextHeaders.Cookie = loginResponse.headers['set-cookie'].map(c => c.split(';')[0]).join('; ');
-                        }
-                    } catch {}
-                    resp = await makeRequest(nextLoc, { headers: nextHeaders });
+                const followRedirectHops = async (startResp) => {
+                    let resp = startResp;
                     mergeSetCookies(resp);
+                    for (let hop = 0; hop < 3 && resp?.statusCode === 302 && resp?.headers?.location && !resp.headers.location.includes("accessToken="); hop++) {
+                        const nextLoc = resp.headers.location.startsWith("http") ? resp.headers.location : `https://login.live.com${resp.headers.location}`;
+                        let nextHeaders = {};
+                        try {
+                            const nextHost = new URL(nextLoc).hostname;
+                            if (nextHost.endsWith("live.com") || nextHost.endsWith("microsoft.com")) {
+                                nextHeaders.Cookie = buildCookieHeader();
+                            } else if (Array.isArray(loginResponse.headers['set-cookie']) && loginResponse.headers['set-cookie'].length > 0) {
+                                nextHeaders.Cookie = loginResponse.headers['set-cookie'].map(c => c.split(';')[0]).join('; ');
+                            }
+                        } catch {}
+                        resp = await makeRequest(nextLoc, { headers: nextHeaders });
+                        mergeSetCookies(resp);
+                    }
+                    return resp;
+                };
+
+                let resp = await followRedirectHops(solved.response);
+                if (resp?.statusCode === 200 && typeof resp.body === "string" && resp.body.includes("sFT") && resp.body.includes("urlPost")) {
+                    console.log(`[XBL] Solving post-TOTP KMSI interstitial...`);
+                    const kmsi = await solveTotpChallenge.solveKmsi(resp.body, solved.urlPost || location2, async (urlPost, body, referer) => {
+                        return await makeRequest(urlPost, {
+                            method: "POST",
+                            headers: {
+                                "Content-Type": "application/x-www-form-urlencoded",
+                                "Origin": "https://login.live.com",
+                                "Referer": referer,
+                                "Cookie": buildCookieHeader()
+                            },
+                            body
+                        });
+                    });
+                    if (kmsi?.response) {
+                        resp = await followRedirectHops(kmsi.response);
+                    }
                 }
                 thirdRedirect = resp;
             }
