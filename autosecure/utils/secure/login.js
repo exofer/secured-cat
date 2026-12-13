@@ -289,6 +289,26 @@ Login
                 console.log(`[LOGIN-TOTP] Redirect hop ${hop + 1} host=${(() => { try { return new URL(nextLoc).hostname; } catch { return 'rel'; } })()} status=${hopResp.status} cookies=${(hopResp.headers?.["set-cookie"] || []).map(c => c.split("=")[0].trim()).join(",")}`);
                 foundHost = mergeAndCheckHost(hopResp);
             }
+            if (!foundHost && loginData.status >= 300 && loginData.status < 400) {
+                try {
+                    const checkCookieHdr = Object.entries(totpCookies)
+                        .filter(([, v]) => v !== undefined && v !== null && v !== "")
+                        .map(([k, v]) => `${k}=${v}`)
+                        .join("; ");
+                    const amrpProbe = await axios({
+                        method: "GET",
+                        url: "https://login.live.com/login.srf?wa=wsignin1.0&rpsnv=21&ct=1708978285&rver=7.5.2156.0&wp=SA_20MIN&wreply=https://account.live.com/proofs/Add?apt=2&lc=1033&id=38936&mkt=en-US",
+                        headers: { "User-Agent": ua, Cookie: checkCookieHdr },
+                        maxRedirects: 0,
+                        validateStatus: (s) => s >= 200 && s < 400,
+                    });
+                    const hasT = typeof amrpProbe.data === "string" && /name="t"\s+id="t"/i.test(amrpProbe.data);
+                    console.log(`[LOGIN-TOTP] AMRP probe status=${amrpProbe.status} hasT=${hasT} cookies=${(amrpProbe.headers?.["set-cookie"] || []).map(c => c.split("=")[0].trim()).join(",")}`);
+                    foundHost = mergeAndCheckHost(amrpProbe) || foundHost;
+                } catch (e) {
+                    console.log(`[LOGIN-TOTP] AMRP probe err=${e.message}`);
+                }
+            }
             if (foundHost) {
                 host = foundHost;
             } else if (loginData.status >= 300 && loginData.status < 400 && passwordhost) {
