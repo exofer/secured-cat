@@ -233,7 +233,11 @@ Login
             }
 
             const urlPostMatch = bodyStr.match(/"urlPost"\s*:\s*"([^"]+)"/);
-            const totpPostUrl = urlPostMatch?.[1] ? urlPostMatch[1].replace(/\\u0026/g, '&') : loginPostUrl;
+            let totpPostUrl = urlPostMatch?.[1] ? urlPostMatch[1].replace(/\\u0026/g, '&').replace(/&amp;/g, '&') : loginPostUrl;
+            if (totpPostUrl.startsWith('/')) totpPostUrl = `https://login.live.com${totpPostUrl}`;
+            if (!totpPostUrl.includes('?') && loginPostUrl.includes('?')) totpPostUrl = loginPostUrl;
+            const ctxMatch = bodyStr.match(/"sCtx"\s*:\s*"([^"]*)"/) || bodyStr.match(/name="ctx"[^>]*value="([^"]*)"/i);
+            const ctxVal = ctxMatch?.[1] || "";
 
             loginData = await axios({
                 method: "POST",
@@ -242,12 +246,12 @@ Login
                     "Content-Type": "application/x-www-form-urlencoded",
                     "User-Agent": ua,
                     "Origin": "https://login.live.com",
-                    "Referer": "https://login.live.com/",
+                    "Referer": loginPostUrl,
                     Cookie: cookieHeader,
                 },
                 maxRedirects: 0,
                 validateStatus: (s) => s >= 200 && s < 400,
-                data: `otc=${encodeURIComponent(freshOtp)}&AddTD=true&SentProofIDE=${encodeURIComponent(id)}&GeneralVerify=false&PPFT=${encodeURIComponent(secondppft || data.ppft)}&canary=&sacxt=1&hpgrequestid=&hideSmsInMfaProofs=false&type=19&login=${encEmail}`,
+                data: `otc=${encodeURIComponent(freshOtp)}&AddTD=true&SentProofIDE=${encodeURIComponent(id)}&GeneralVerify=false&PPFT=${encodeURIComponent(secondppft || data.ppft)}&canary=&ctx=${encodeURIComponent(ctxVal)}&sacxt=1&hpgrequestid=&hideSmsInMfaProofs=false&type=19&login=${encEmail}`,
             });
             console.log(`[LOGIN-TOTP] TOTP POST status=${loginData.status} setCookieCount=${loginData.headers?.["set-cookie"]?.length || 0}`);
 

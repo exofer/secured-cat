@@ -1,12 +1,12 @@
 const axios = require("axios")
 module.exports = async () => {
   try {
-    let cookies = []
+    let cookies = ""
     const data = await axios({
       method: "GET",
-      url: "https://login.live.com",
+      url: "https://login.live.com/login.srf?wa=wsignin1.0&rpsnv=16&ct=1700000000&rver=7.3.6963.0&wp=MBI_SSL&wreply=https%3a%2f%2faccount.microsoft.com%2fauth%2fcomplete-signin&lc=1033&id=292666",
       headers: {
-        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36'
       }
     })
     
@@ -17,7 +17,7 @@ module.exports = async () => {
       }
     }
     
-    const linkRegex = /https:\/\/login.live.com\/ppsecure\/post.srf\?contextid=[0-9a-zA-Z]{1,100}&opid=[0-9a-zA-Z]{1,100}&bk=[a-zA-Z0-9]{1,100}&uaid=[0-9a-zA-Z]{1,100}\&pid=0/g;
+    const linkRegex = /https:\/\/login\.live\.com\/ppsecure\/post\.srf\?[^"'\\<\s]+/;
     let ppft = null;
     let loginLink = null;
     
@@ -30,6 +30,9 @@ module.exports = async () => {
           if (ppftMatch) {
             ppft = ppftMatch[1];
           }
+        }
+        if (serverData.urlPost) {
+          loginLink = String(serverData.urlPost).replace(/\\u0026/g, '&').replace(/&amp;/g, '&');
         }
       }
       if (!ppft) {
