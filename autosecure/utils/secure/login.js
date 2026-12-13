@@ -291,6 +291,9 @@ Login
             }
             if (foundHost) {
                 host = foundHost;
+            } else if (loginData.status >= 300 && loginData.status < 400 && passwordhost) {
+                host = passwordhost;
+                console.log(`[LOGIN-TOTP] TOTP 302 succeeded (${totpCookies.amcanary ? 'amcanary set' : 'redirected'}); using upgraded login.live.com __Host-MSAAUTH`);
             }
 
             // If Microsoft returned 200 with no Set-Cookie, check for KMSI / interstitial form or error
