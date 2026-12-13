@@ -258,7 +258,9 @@ Login
                 const errCodeMatch = respStr.match(/"iErrorCode"\s*:\s*(\d+)/) || respStr.match(/"error"\s*:\s*\{\s*"code"\s*:\s*"([^"]+)"/);
                 const nextUrlMatch = respStr.match(/"urlPost"\s*:\s*"([^"]+)"/) || respStr.match(/action="([^"]+)"/i);
                 const nextPpftMatch = respStr.match(/name="PPFT"[^>]*value="([^"]*)"/) || respStr.match(/value="([^"]*)"[^>]*name="PPFT"/);
-                console.log(`[LOGIN-TOTP] 200 body check: errTxt=${errMatch?.[1] || 'none'} errCode=${errCodeMatch?.[1] || 'none'} nextUrl=${nextUrlMatch?.[1] ? 'yes' : 'no'} hasPpft=${Boolean(nextPpftMatch)}`);
+                const titleMatch = respStr.match(/<title[^>]*>([^<]+)<\/title>/i);
+                const bodyTextSnippet = respStr.replace(/<style[\s\S]*?<\/style>/gi, '').replace(/<script[\s\S]*?<\/script>/gi, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 260);
+                console.log(`[LOGIN-TOTP] 200 body check: errTxt=${errMatch?.[1] || 'none'} errCode=${errCodeMatch?.[1] || 'none'} nextUrl=${nextUrlMatch?.[1] ? 'yes' : 'no'} hasPpft=${Boolean(nextPpftMatch)} title=${titleMatch?.[1] || 'none'} snippet=${bodyTextSnippet}`);
 
                 // If it's a KMSI / interstitial page (no error text, has nextUrl + PPFT), auto-submit KMSI
                 if (!errMatch?.[1] && nextUrlMatch?.[1] && nextPpftMatch?.[1]) {
