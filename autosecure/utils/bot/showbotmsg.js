@@ -84,7 +84,7 @@ module.exports = async function showbotmsg(userid, botnumber, id, client) {
       },
       {
         name: `${emojiText("device")} Modules`,
-        value: `AutoSecure: ${row.auto_secure ? checkIcon : crossIcon}\nClaiming: ${row.claiming ? checkIcon : crossIcon}\nCommercial: ${ex.commercial_verify ? checkIcon : crossIcon}`,
+        value: `AutoSecure: ${row.auto_secure ? checkIcon : crossIcon}\nClaiming: ${row.claiming ? checkIcon : crossIcon}\nMulti-Method: ${ex.commercial_verify ? checkIcon : crossIcon}`,
         inline: true
       }
     )

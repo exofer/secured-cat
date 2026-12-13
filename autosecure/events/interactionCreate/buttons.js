@@ -55,6 +55,12 @@ module.exports = async (client, interaction) => {
         } else if (action === 'embeds') {
             await showembeds(client, interaction, client.username);
             return;
+        } else if (action === 'verifymode_select') {
+            const selected = interaction.values?.[0] || 'standard';
+            const linkAccBtn = require("../../Buttons/fisher/linkAccount");
+            interaction.customId = `link account|${selected}`;
+            await linkAccBtn.callback(client, interaction);
+            return;
         } 
         
         /*

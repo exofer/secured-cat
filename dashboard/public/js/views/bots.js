@@ -523,7 +523,7 @@ const BotsView = {
               </div>
               <div class="sc-health-item">
                 <span>Verification mode</span>
-                <span class="badge-tag primary">${ex.commercial_verify ? 'Commercial' : (bot.verification_type === 1 ? 'Username/Email' : 'Standard')}</span>
+                <span class="badge-tag primary">${ex.commercial_verify ? 'Multi-Method' : (bot.verification_type === 1 ? 'Username/Email' : 'Standard')}</span>
               </div>
             </div>
 
@@ -702,7 +702,7 @@ const BotsView = {
           <div class="sc-acc-stack">
             ${this._acc('verify_flow', 'Verification mode & flow', ex.flow_mode === 'combined' ? 'Combined' : 'Sequential', `
               ${this._toggleRow('bot-cfg-claiming', 'Claims enabled', 'Allow authorized users to claim verified accounts', bot.claiming !== 0)}
-              ${this._toggleRow('bot-ex-commverify', 'Commercial verify', 'Method picker (MS Auth, OTP, recovery, password+2FA) + bulk paste/JSON', ex.commercial_verify === true)}
+              ${this._toggleRow('bot-ex-commverify', 'Multi-method mode', 'Show a verification mode dropdown on the embed (Email + OTP, MS Auth, Recovery Code, Bulk JSON)', ex.commercial_verify === true)}
               ${this._pillRow('bot-ex-flowmode', 'Flow mode', 'How verification steps are presented to users', [
                 { value: 'sequential', label: 'Sequential' },
                 { value: 'combined', label: 'Combined' }

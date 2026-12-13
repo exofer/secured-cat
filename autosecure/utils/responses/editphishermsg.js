@@ -74,7 +74,7 @@ module.exports = async function editphishermsg(botnumber, ownerid, id) {
             { name: "Hits Channel", value: hitsChannel ? `<#${hitsChannel}>` : "Not set.", inline: true },
             { name: "Logs Channel", value: logsChannel ? `<#${logsChannel}>` : "Not set.", inline: true },
             { name: "Validate username", value: usernameValidation, inline: true },
-            { name: "Commercial Verify", value: ex.commercial_verify ? "Enabled" : "Disabled", inline: true },
+            { name: "Multi-Method Mode", value: ex.commercial_verify ? "Enabled" : "Disabled", inline: true },
             { name: "After-Join Action", value: `\`${ex.after_join_action || "none"}\``, inline: true },
             { name: "Name Mod", value: `\`${ex.name_mod_action || "none"}\``, inline: true }
         )
@@ -143,7 +143,7 @@ module.exports = async function editphishermsg(botnumber, ownerid, id) {
         webhook,
         new ButtonBuilder()
             .setCustomId(`toggleextra|phisher|commercial_verify|${botnumber}|${ownerid}`)
-            .setLabel(`Commercial: ${ex.commercial_verify ? 'On' : 'Off'}`)
+            .setLabel(`Multi-Method: ${ex.commercial_verify ? 'On' : 'Off'}`)
             .setStyle(ex.commercial_verify ? ButtonStyle.Success : ButtonStyle.Secondary),
         new ButtonBuilder()
             .setCustomId(`toggleextra|phisher|after_join_action|${botnumber}|${ownerid}`)

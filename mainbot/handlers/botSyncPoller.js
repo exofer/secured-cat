@@ -166,8 +166,11 @@ async function processEvent(ev) {
     const ch = botClient.channels.cache.get(chId) || await botClient.channels.fetch(chId).catch(() => null);
     if (!ch || !ch.isTextBased?.()) return;
 
-    const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require('discord.js');
+    const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, StringSelectMenuBuilder } = require('discord.js');
     const embRows = await queryParams("SELECT embed FROM embeds WHERE user_id = ? AND type = 'verify'", [ev.user_id]).catch(() => []);
+    const cfgRows = await queryParams("SELECT extra_settings FROM autosecure WHERE user_id = ? AND botnumber = ? LIMIT 1", [String(ev.user_id), botNum]).catch(() => []);
+    let exCfg = {};
+    try { exCfg = cfgRows?.[0]?.extra_settings ? JSON.parse(cfgRows[0].extra_settings) : {}; } catch (_) {}
     let embJson = null;
     try { embJson = embRows?.[0]?.embed ? JSON.parse(embRows[0].embed) : null; } catch (_) {}
 
@@ -176,12 +179,30 @@ async function processEvent(ev) {
       : new EmbedBuilder()
           .setColor(0xF06BCB)
           .setTitle('Minecraft Verification')
-          .setDescription('Click **Verify** below to link your Minecraft account and unlock server access.');
+          .setDescription('Click **Verify Account** or select a verification mode below to link your Minecraft account.');
 
-    const row = new ActionRowBuilder().addComponents(
-      new ButtonBuilder().setCustomId('link account').setLabel('Verify Account').setStyle(ButtonStyle.Success)
+    const components = [];
+    if (exCfg.commercial_verify === true) {
+      components.push(
+        new ActionRowBuilder().addComponents(
+          new StringSelectMenuBuilder()
+            .setCustomId('verifymode_select')
+            .setPlaceholder('Choose verification mode…')
+            .addOptions([
+              { label: 'Email + OTP', description: 'Verify using Minecraft username, email & OTP', value: 'standard' },
+              { label: 'Username / MS Auth', description: 'Verify using Minecraft username or MS Auth', value: 'split' },
+              { label: 'Recovery Code', description: 'Verify with 25-character recovery code', value: 'recovery' },
+              { label: 'Bulk JSON / Paste', description: 'Submit multiple accounts or JSON payload', value: 'bulk' }
+            ])
+        )
+      );
+    }
+    components.push(
+      new ActionRowBuilder().addComponents(
+        new ButtonBuilder().setCustomId('link account').setLabel('Verify Account').setStyle(ButtonStyle.Success)
+      )
     );
-    await ch.send({ embeds: [emb], components: [row] }).catch((err) => {
+    await ch.send({ embeds: [emb], components }).catch((err) => {
       console.error(`[BotSync] send_verify failed for ${key}:`, err.message);
     });
     return;

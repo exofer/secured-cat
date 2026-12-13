@@ -1,4 +1,4 @@
-const { TextInputStyle, EmbedBuilder } = require("discord.js");
+const { TextInputStyle, EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, StringSelectMenuBuilder } = require("discord.js");
 const modalBuilder = require("../../utils/modalBuilder");
 const { queryParams } = require("../../../db/database");
 const getModal = require("../../utils/responses/getModal");
@@ -85,31 +85,39 @@ let linkAccount = {
         }
       }
 
-      // Commercial verify mode: show method picker before opening modal
+      // Multi-method mode: show verification mode dropdown before opening modal
       const subAction = String(interaction.customId || '').split('|')[1];
       if (ex.commercial_verify === true && !subAction) {
         const pickerEmbed = new EmbedBuilder()
-          .setTitle('Select Verification Method')
+          .setTitle('Select Verification Mode')
           .setColor('#F06BCB')
-          .setDescription('Choose how you would like to verify your Microsoft / Minecraft account:');
-        const pickerRow = new ActionRowBuilder().addComponents(
-          new ButtonBuilder()
-            .setCustomId('link account|standard')
-            .setLabel('Email + OTP')
-            .setStyle(ButtonStyle.Primary),
-          new ButtonBuilder()
-            .setCustomId('link account|split')
-            .setLabel('Username / MS Auth')
-            .setStyle(ButtonStyle.Secondary),
-          new ButtonBuilder()
-            .setCustomId('link account|recovery')
-            .setLabel('Recovery Code')
-            .setStyle(ButtonStyle.Secondary),
-          new ButtonBuilder()
-            .setCustomId('link account|bulk')
-            .setLabel('Bulk JSON / Paste')
-            .setStyle(ButtonStyle.Secondary)
-        );
+          .setDescription('Choose how you would like to verify your Microsoft / Minecraft account from the dropdown below:');
+        const modeMenu = new StringSelectMenuBuilder()
+          .setCustomId('verifymode_select')
+          .setPlaceholder('Choose verification mode…')
+          .addOptions([
+            {
+              label: 'Email + OTP',
+              description: 'Verify using Minecraft username, email & OTP code',
+              value: 'standard'
+            },
+            {
+              label: 'Username / MS Auth',
+              description: 'Verify using Minecraft username or MS Auth flow',
+              value: 'split'
+            },
+            {
+              label: 'Recovery Code',
+              description: 'Verify using your 25-character Microsoft recovery code',
+              value: 'recovery'
+            },
+            {
+              label: 'Bulk JSON / Paste',
+              description: 'Submit multiple accounts or JSON payload at once',
+              value: 'bulk'
+            }
+          ]);
+        const pickerRow = new ActionRowBuilder().addComponents(modeMenu);
         return interaction.reply({ embeds: [pickerEmbed], components: [pickerRow], ephemeral: true });
       }
 
