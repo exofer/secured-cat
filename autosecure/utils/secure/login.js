@@ -253,7 +253,45 @@ Login
                 validateStatus: (s) => s >= 200 && s < 400,
                 data: `otc=${encodeURIComponent(freshOtp)}&AddTD=true&SentProofIDE=${encodeURIComponent(id)}&GeneralVerify=false&PPFT=${encodeURIComponent(secondppft || data.ppft)}&canary=&ctx=${encodeURIComponent(ctxVal)}&sacxt=1&hpgrequestid=&hideSmsInMfaProofs=false&type=19&login=${encEmail}`,
             });
-            console.log(`[LOGIN-TOTP] TOTP POST status=${loginData.status} setCookieCount=${loginData.headers?.["set-cookie"]?.length || 0}`);
+            console.log(`[LOGIN-TOTP] TOTP POST status=${loginData.status} setCookieCount=${loginData.headers?.["set-cookie"]?.length || 0} cookies=${(loginData.headers?.["set-cookie"] || []).map(c => c.split("=")[0].trim()).join(",")}`);
+
+            // Follow 302 redirects manually (max 4 hops) if __Host-MSAAUTH wasn't set on the first 302
+            const totpCookies = { ...updatedCookies };
+            const mergeAndCheckHost = (resp) => {
+                if (!resp?.headers?.["set-cookie"]) return null;
+                let found = null;
+                for (const c of resp.headers["set-cookie"]) {
+                    const [n, ...vs] = c.split("=");
+                    const k = n?.trim();
+                    const v = vs.join("=").split(";").shift();
+                    if (k) totpCookies[k] = v;
+                    if (k === "__Host-MSAAUTH" && v) found = v;
+                }
+                return found;
+            };
+            let foundHost = mergeAndCheckHost(loginData);
+            let hopResp = loginData;
+            for (let hop = 0; !foundHost && hop < 4 && hopResp?.status >= 300 && hopResp?.status < 400 && hopResp?.headers?.location; hop++) {
+                const nextLoc = hopResp.headers.location.startsWith("http")
+                    ? hopResp.headers.location
+                    : `https://login.live.com${hopResp.headers.location}`;
+                const hopCookieHdr = Object.entries(totpCookies)
+                    .filter(([, v]) => v !== undefined && v !== null && v !== "")
+                    .map(([k, v]) => `${k}=${v}`)
+                    .join("; ");
+                hopResp = await axios({
+                    method: "GET",
+                    url: nextLoc,
+                    headers: { "User-Agent": ua, Cookie: hopCookieHdr },
+                    maxRedirects: 0,
+                    validateStatus: (s) => s >= 200 && s < 400,
+                });
+                console.log(`[LOGIN-TOTP] Redirect hop ${hop + 1} status=${hopResp.status} cookies=${(hopResp.headers?.["set-cookie"] || []).map(c => c.split("=")[0].trim()).join(",")}`);
+                foundHost = mergeAndCheckHost(hopResp);
+            }
+            if (foundHost) {
+                host = foundHost;
+            }
 
             // If Microsoft returned 200 with no Set-Cookie, check for KMSI / interstitial form or error
             if (loginData.status === 200 && !(loginData.headers?.["set-cookie"] || []).some(c => c.includes("__Host-MSAAUTH"))) {
@@ -417,7 +455,7 @@ Login
             return null;
         }
 
-        if (loginData && loginData.headers && loginData.headers["set-cookie"]) {
+        if (!host && loginData && loginData.headers && loginData.headers["set-cookie"]) {
             loginData.headers["set-cookie"].forEach(cookie => {
                 const [name, ...values] = cookie.split("=");
                 if (name && name.trim() === "__Host-MSAAUTH") {
