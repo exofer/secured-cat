@@ -92,7 +92,10 @@ async function processData(data) {
             return { error: "No location header found for final redirect." };
         }
         
-        const thirdRedirect = await makeRequest(location2);
+        const thirdRedirect = await makeRequest(
+            location2,
+            location2.includes("login.live.com") ? { headers: { Cookie: cookie } } : {}
+        );
         if (thirdRedirect.statusCode !== 302) {
             return { error: "Third access token redirect did not return a 302 status." };
         }
