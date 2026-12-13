@@ -251,6 +251,47 @@ Login
             });
             console.log(`[LOGIN-TOTP] TOTP POST status=${loginData.status} setCookieCount=${loginData.headers?.["set-cookie"]?.length || 0}`);
 
+            // If Microsoft returned 200 with no Set-Cookie, check for KMSI / interstitial form or error
+            if (loginData.status === 200 && !(loginData.headers?.["set-cookie"] || []).some(c => c.includes("__Host-MSAAUTH"))) {
+                const respStr = typeof loginData.data === "string" ? loginData.data : JSON.stringify(loginData.data || "");
+                const errMatch = respStr.match(/"sErrTxt"\s*:\s*"([^"]+)"/) || respStr.match(/sErrTxt['"]?\s*[:=]\s*['"]([^'"]+)['"]/);
+                const errCodeMatch = respStr.match(/"iErrorCode"\s*:\s*(\d+)/) || respStr.match(/"error"\s*:\s*\{\s*"code"\s*:\s*"([^"]+)"/);
+                const nextUrlMatch = respStr.match(/"urlPost"\s*:\s*"([^"]+)"/) || respStr.match(/action="([^"]+)"/i);
+                const nextPpftMatch = respStr.match(/name="PPFT"[^>]*value="([^"]*)"/) || respStr.match(/value="([^"]*)"[^>]*name="PPFT"/);
+                console.log(`[LOGIN-TOTP] 200 body check: errTxt=${errMatch?.[1] || 'none'} errCode=${errCodeMatch?.[1] || 'none'} nextUrl=${nextUrlMatch?.[1] ? 'yes' : 'no'} hasPpft=${Boolean(nextPpftMatch)}`);
+
+                // If it's a KMSI / interstitial page (no error text, has nextUrl + PPFT), auto-submit KMSI
+                if (!errMatch?.[1] && nextUrlMatch?.[1] && nextPpftMatch?.[1]) {
+                    const kmsiUrl = nextUrlMatch[1].replace(/\\u0026/g, '&').replace(/&amp;/g, '&');
+                    const kmsiCookies = { ...updatedCookies };
+                    if (loginData.headers?.["set-cookie"]) {
+                        loginData.headers["set-cookie"].forEach(cookie => {
+                            const [n, ...vs] = cookie.split("=");
+                            if (n) kmsiCookies[n.trim()] = vs.join("=").split(";").shift();
+                        });
+                    }
+                    const kmsiCookieHeader = Object.entries(kmsiCookies)
+                        .filter(([, v]) => v !== undefined && v !== null && v !== "")
+                        .map(([k, v]) => `${k}=${v}`)
+                        .join("; ");
+                    loginData = await axios({
+                        method: "POST",
+                        url: kmsiUrl.startsWith("http") ? kmsiUrl : `https://login.live.com${kmsiUrl}`,
+                        headers: {
+                            "Content-Type": "application/x-www-form-urlencoded",
+                            "User-Agent": ua,
+                            "Origin": "https://login.live.com",
+                            "Referer": totpPostUrl,
+                            Cookie: kmsiCookieHeader,
+                        },
+                        maxRedirects: 0,
+                        validateStatus: (s) => s >= 200 && s < 400,
+                        data: `LoginOptions=1&type=28&ctx=&hpgrequestid=&PPFT=${encodeURIComponent(nextPpftMatch[1])}&canary=&i19=1234`,
+                    });
+                    console.log(`[LOGIN-TOTP] KMSI POST status=${loginData.status} setCookieCount=${loginData.headers?.["set-cookie"]?.length || 0}`);
+                }
+            }
+
         /// Second OTP Method (for no OTP sent)
         // TD: Fix
         } else if (obj.email && (obj.password || obj.pw) && (obj.secId || obj.ssecid) && (obj.secEmail || obj.ssecemail)) {
@@ -378,16 +419,6 @@ Login
                     console.log(`Final host: ${host}`);
                 }
             });
-        }
-        if (!host && passwordhost && loginData && loginData.status >= 200 && loginData.status < 400) {
-            const respStr = typeof loginData.data === "string" ? loginData.data : JSON.stringify(loginData.data || "");
-            const otpErr = respStr.match(/"sErrTxt"\s*:\s*"([^"]+)"/)?.[1]?.trim();
-            if (!otpErr) {
-                host = passwordhost;
-                console.log(`[LOGIN] Using passwordhost fallback after clean TOTP response`);
-            } else {
-                console.log(`[LOGIN] TOTP rejected by Microsoft: ${otpErr}`);
-            }
         }
 
         if (host && nopassword){
