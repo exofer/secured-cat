@@ -104,8 +104,7 @@ async function processData(data) {
         } catch {}
 
         let thirdRedirect = await makeRequest(location2, { headers: thirdHeaders });
-        if (thirdRedirect.statusCode === 200 && data.secretKey && typeof thirdRedirect.body === "string" && thirdRedirect.body.includes("Help us protect your account")) {
-            console.log(`[XBL] Solving TOTP challenge on thirdRedirect...`);
+        if (thirdRedirect.statusCode === 200 && typeof thirdRedirect.body === "string") {
             const cookieJar = { "__Host-MSAAUTH": host };
             const mergeSetCookies = (resp) => {
                 if (Array.isArray(resp?.headers?.['set-cookie'])) {
@@ -120,60 +119,57 @@ async function processData(data) {
             mergeSetCookies(accessTokenRedirect);
             mergeSetCookies(thirdRedirect);
             const buildCookieHeader = () => Object.entries(cookieJar).map(([k, v]) => `${k}=${v}`).join("; ");
-
-            const solved = await solveTotpChallenge(thirdRedirect.body, data.secretKey, location2, async (urlPost, body, referer) => {
-                return await makeRequest(urlPost, {
-                    method: "POST",
-                    headers: {
-                        "Content-Type": "application/x-www-form-urlencoded",
-                        "Origin": "https://login.live.com",
-                        "Referer": referer,
-                        "Cookie": buildCookieHeader()
-                    },
-                    body
-                });
-            });
-            if (solved?.response) {
-                const followRedirectHops = async (startResp) => {
-                    let resp = startResp;
+            const followRedirectHops = async (startResp) => {
+                let resp = startResp;
+                mergeSetCookies(resp);
+                for (let hop = 0; hop < 3 && resp?.statusCode === 302 && resp?.headers?.location && !resp.headers.location.includes("accessToken="); hop++) {
+                    const nextLoc = resp.headers.location.startsWith("http") ? resp.headers.location : `https://login.live.com${resp.headers.location}`;
+                    let nextHeaders = {};
+                    try {
+                        const nextHost = new URL(nextLoc).hostname;
+                        if (nextHost.endsWith("live.com") || nextHost.endsWith("microsoft.com")) {
+                            nextHeaders.Cookie = buildCookieHeader();
+                        } else if (Array.isArray(loginResponse.headers['set-cookie']) && loginResponse.headers['set-cookie'].length > 0) {
+                            nextHeaders.Cookie = loginResponse.headers['set-cookie'].map(c => c.split(';')[0]).join('; ');
+                        }
+                    } catch {}
+                    resp = await makeRequest(nextLoc, { headers: nextHeaders });
                     mergeSetCookies(resp);
-                    for (let hop = 0; hop < 3 && resp?.statusCode === 302 && resp?.headers?.location && !resp.headers.location.includes("accessToken="); hop++) {
-                        const nextLoc = resp.headers.location.startsWith("http") ? resp.headers.location : `https://login.live.com${resp.headers.location}`;
-                        let nextHeaders = {};
-                        try {
-                            const nextHost = new URL(nextLoc).hostname;
-                            if (nextHost.endsWith("live.com") || nextHost.endsWith("microsoft.com")) {
-                                nextHeaders.Cookie = buildCookieHeader();
-                            } else if (Array.isArray(loginResponse.headers['set-cookie']) && loginResponse.headers['set-cookie'].length > 0) {
-                                nextHeaders.Cookie = loginResponse.headers['set-cookie'].map(c => c.split(';')[0]).join('; ');
-                            }
-                        } catch {}
-                        resp = await makeRequest(nextLoc, { headers: nextHeaders });
-                        mergeSetCookies(resp);
-                    }
-                    return resp;
-                };
-
-                let resp = await followRedirectHops(solved.response);
-                if (resp?.statusCode === 200 && typeof resp.body === "string" && resp.body.includes("sFT") && resp.body.includes("urlPost")) {
-                    console.log(`[XBL] Solving post-TOTP KMSI interstitial...`);
-                    const kmsi = await solveTotpChallenge.solveKmsi(resp.body, solved.urlPost || location2, async (urlPost, body, referer) => {
-                        return await makeRequest(urlPost, {
-                            method: "POST",
-                            headers: {
-                                "Content-Type": "application/x-www-form-urlencoded",
-                                "Origin": "https://login.live.com",
-                                "Referer": referer,
-                                "Cookie": buildCookieHeader()
-                            },
-                            body
-                        });
-                    });
-                    if (kmsi?.response) {
-                        resp = await followRedirectHops(kmsi.response);
-                    }
                 }
-                thirdRedirect = resp;
+                return resp;
+            };
+
+            const postForm = async (urlPost, body, referer) => makeRequest(urlPost, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/x-www-form-urlencoded",
+                    "Origin": "https://login.live.com",
+                    "Referer": referer,
+                    "Cookie": buildCookieHeader()
+                },
+                body
+            });
+
+            if (data.secretKey && thirdRedirect.body.includes("Help us protect your account")) {
+                console.log(`[XBL] Solving TOTP challenge on thirdRedirect...`);
+                const solved = await solveTotpChallenge(thirdRedirect.body, data.secretKey, location2, postForm);
+                if (solved?.response) {
+                    let resp = await followRedirectHops(solved.response);
+                    if (resp?.statusCode === 200 && typeof resp.body === "string" && resp.body.includes("sFT") && resp.body.includes("urlPost")) {
+                        console.log(`[XBL] Solving post-TOTP KMSI interstitial...`);
+                        const kmsi = await solveTotpChallenge.solveKmsi(resp.body, solved.urlPost || location2, postForm);
+                        if (kmsi?.response) {
+                            resp = await followRedirectHops(kmsi.response);
+                        }
+                    }
+                    thirdRedirect = resp;
+                }
+            } else if (!thirdRedirect.body.includes("Help us protect your account") && thirdRedirect.body.includes("sFT") && thirdRedirect.body.includes("urlPost")) {
+                console.log(`[XBL] Solving KMSI interstitial on thirdRedirect...`);
+                const kmsi = await solveTotpChallenge.solveKmsi(thirdRedirect.body, location2, postForm);
+                if (kmsi?.response) {
+                    thirdRedirect = await followRedirectHops(kmsi.response);
+                }
             }
         }
         if (thirdRedirect.statusCode !== 302) {
