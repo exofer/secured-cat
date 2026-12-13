@@ -3,7 +3,7 @@ const generateuid = require("../../../autosecure/utils/generateuid.js");
 const { ActionRowBuilder, ButtonBuilder, ButtonStyle } = require('discord.js'); 
 const login = require("../../../autosecure/utils/secure/login.js");
 const secure = require("../../../autosecure/utils/secure/recodesecure.js");
-const statsembed = require("../../../autosecure/utils/stats/statsembed.js");
+const { buildSecuringStartMessage } = require("../../../autosecure/utils/accounts/securingStatusMessage");
 const getStats = require("../../../autosecure/utils/hypixelapi/getStats.js")
 const listAccount = require("../../../autosecure/utils/accounts/listAccount.js");
 const insertaccount = require("../../../db/insertaccount.js")
@@ -77,22 +77,10 @@ module.exports = {
             }
 
             let uid = await generateuid();
-            const embed = {
-                title: 'This account is being automatically secured.',
-                color: 0xF06BCB
-            };
+            const startMsg = buildSecuringStartMessage(uid);
 
-            const components = [
-                new ActionRowBuilder().addComponents(
-                    new ButtonBuilder()
-                        .setCustomId(`status|${uid}`)
-                        .setLabel("Status").setEmoji({ id: "1578646672106323992", name: "sc_clock" })
-                        .setStyle(ButtonStyle.Primary)
-                )
-            ];
-
-            await interaction.editReply({ embeds: [embed], components });
-            await interaction.user.send({ embeds: [embed], components });
+            await interaction.editReply(startMsg);
+            await interaction.user.send(startMsg);
 
             try {
                 console.log(`uid: ${uid}`);
@@ -118,12 +106,8 @@ module.exports = {
                     return;
                 }
                 
-                let statsoverview = await statsembed(client, acc, interaction);
                 let accountmessage = await listAccount(acc, uid, client, interaction);
                 
-                if (statsoverview) {
-                    await interaction.user.send(statsoverview);
-                }
                 await interaction.user.send(accountmessage);
                 await interaction.editReply(accountmessage);
             } catch (error) {

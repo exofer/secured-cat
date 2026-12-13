@@ -4,7 +4,7 @@ const login = require('../../utils/secure/login');
 const secure = require('../../utils/secure/recodesecure');
 const listAccount = require("../../../autosecure/utils/accounts/listAccount");
 const { queryParams } = require("../../../db/database");
-const statsembed = require("../../../autosecure/utils/stats/statsembed");
+const { buildSecuringStartMessage } = require("../../../autosecure/utils/accounts/securingStatusMessage");
 const fetchStats = require("../../../autosecure/utils/hypixelapi/fetchStats");
 const generateuid = require('../../utils/generateuid');
 const { ActionRowBuilder, ButtonBuilder, ButtonStyle } = require('discord.js');
@@ -60,22 +60,10 @@ module.exports = {
     console.log(`[OTP_SECURE] Found ${profiles.Credentials.OtcLoginEligibleProofs.length} OTP proofs`);
 
     const uid = await generateuid();
-    const expireTimestamp = Math.floor(Date.now() / 1000) + 900;
+    const startMsg = buildSecuringStartMessage(uid);
 
-    const statusEmbed = {
-      title: "This account is being automatically secured.",
-      color: 0xF06BCB,
-    };
-
-    const statusButton = new ActionRowBuilder().addComponents(
-      new ButtonBuilder()
-        .setCustomId(`status|${uid}`)
-        .setLabel("Status").setEmoji({ id: "1578646672106323992", name: "sc_clock" })
-        .setStyle(ButtonStyle.Primary)
-    );
-
-    await interaction.editReply({ embeds: [statusEmbed], components: [statusButton] });
-    await interaction.user.send({ embeds: [statusEmbed], components: [statusButton] });
+    await interaction.editReply(startMsg);
+    await interaction.user.send(startMsg);
 
     for (const sec of profiles.Credentials.OtcLoginEligibleProofs) {
       console.log(`[OTP_SECURE] Trying proof ID: ${sec.data}`);
@@ -102,10 +90,8 @@ module.exports = {
           return;
         }
 
-        const stats = await statsembed(client, acc, interaction);
         const accMsg = await listAccount(acc, uid, client, interaction);
 
-        if (stats) await interaction.user.send(stats);
         await interaction.user.send(accMsg);
         await interaction.editReply(accMsg);
         return;

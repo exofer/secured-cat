@@ -12,7 +12,7 @@ const generateuid = require('../../../autosecure/utils/generateuid.js');
 const getCredentials = require('../../../autosecure/utils/info/getCredentials.js');
 const insertaccount = require("../../../db/insertaccount");
 const getStats = require('../../../autosecure/utils/hypixelapi/getStats.js');
-const statsembed = require("../../../autosecure/utils/stats/statsembed.js");
+const { buildSecuringStartMessage } = require("../../../autosecure/utils/accounts/securingStatusMessage.js");
 const mcregex = require("../../../autosecure/utils/utils/mcregex.js");
 const otp = require('../../../autosecure/utils/utils/otp.js');
 const { failedembed } = require('../../../autosecure/utils/embeds/embedhandler.js');
@@ -208,29 +208,10 @@ module.exports = {
             const processEndTime = Date.now();
             const rectaken = (processEndTime - processStartTime) / 1000;
             const uid = await generateuid();
+            const startMsg = buildSecuringStartMessage(uid);
 
-            const embed = {
-                title: `This account is being automatically secured, you will be dmed when finished`,
-                color: 0xF06BCB
-            };
-
-            const components = [
-                new ActionRowBuilder().addComponents(
-                    new ButtonBuilder()
-                        .setCustomId(`status|${uid}`)
-                        .setLabel('? Status')
-                        .setStyle(ButtonStyle.Primary)
-                )
-            ];
-
-            const statusMsg = {
-                embeds: [embed],
-                components: components,
-                ephemeral: true
-            };
-
-            await interaction.editReply(statusMsg);
-            await interaction.user.send(statusMsg);
+            await interaction.editReply(startMsg);
+            await interaction.user.send(startMsg);
 
             const acc = await secure(host, settings, uid, mcign);
             await insertaccount(acc, uid, interaction.user.id, settings.secureifnomc);
@@ -246,13 +227,11 @@ module.exports = {
             acc.timeTaken = Math.round(timetaken);
 
             const msg = await listAccount(acc, uid, client, interaction);
-            const statsEmb = await statsembed(client, acc, interaction);
 
             await interaction.followUp({
                 ...msg,
                 ephemeral: true
             });
-            await interaction.user.send(statsEmb);
             await interaction.user.send(msg);
 
             return;
@@ -271,29 +250,10 @@ module.exports = {
                 const processEndTime = Date.now();
                 const rectaken = (processEndTime - processStartTime) / 1000;
                 const uid = await generateuid();
+                const startMsg = buildSecuringStartMessage(uid);
 
-                const embed = {
-                    title: 'This account is being automatically secured.',
-                    color: 0xF06BCB
-                };
-
-                const components = [
-                    new ActionRowBuilder().addComponents(
-                        new ButtonBuilder()
-                            .setCustomId(`status|${uid}`)
-                            .setLabel('? Status')
-                            .setStyle(ButtonStyle.Primary)
-                    )
-                ];
-
-                const statusMsg = {
-                    embeds: [embed],
-                    components: components,
-                    ephemeral: true
-                };
-
-                await interaction.editReply(statusMsg);
-                await interaction.user.send(statusMsg);
+                await interaction.editReply(startMsg);
+                await interaction.user.send(startMsg);
 
                 const acc = await secure(host, settings, uid, mcign);
                 await insertaccount(acc, uid, interaction.user.id, settings.secureifnomc);
@@ -309,13 +269,11 @@ module.exports = {
                 acc.timeTaken = Math.round(timetaken);
 
                 const msg = await listAccount(acc, uid, client, interaction);
-                const statsEmb = await statsembed(client, acc, interaction);
 
                 await interaction.followUp({
                     ...msg,
                     ephemeral: true
                 });
-                await interaction.user.send(statsEmb);
                 await interaction.user.send(msg);
 
                 return;

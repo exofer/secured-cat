@@ -4,7 +4,7 @@ const login = require("../../../autosecure/utils/secure/login");
 const secure = require("../../../autosecure/utils/secure/recodesecure.js");
 const listAccount = require("../../../autosecure/utils/accounts/listAccount.js");
 const { queryParams } = require("../../../db/database.js");
-const statsembed = require("../../../autosecure/utils/stats/statsembed.js");
+const { buildSecuringStartMessage } = require("../../../autosecure/utils/accounts/securingStatusMessage");
 const fetchStats = require("../../../autosecure/utils/hypixelapi/fetchStats.js");
 const generateuid = require("../../../autosecure/utils/generateuid");
 const { ActionRowBuilder, ButtonBuilder, ButtonStyle } = require('discord.js');
@@ -65,27 +65,13 @@ module.exports = {
         for (let sec of profiles?.Credentials?.OtcLoginEligibleProofs) {
             let host = await login({ email: email, id: sec.data, code: otp }, profiles);
             if (host) {
-                const expireTimestamp = Math.floor((Date.now() / 1000) + 900);
                 let uid = await generateuid();
-
-                const embed = {
-                    title: 'This account is being automatically secured.',
-                    color: 0xF06BCB
-                };
+                const startMsg = buildSecuringStartMessage(uid);
                 
-                const components = [
-                    new ActionRowBuilder().addComponents(
-                        new ButtonBuilder()
-                            .setCustomId(`status|${uid}`)
-                            .setLabel("Status").setEmoji({ id: "1578646672106323992", name: "sc_clock" })
-                            .setStyle(ButtonStyle.Primary)
-                    )
-                ];
+                await interaction.editReply(startMsg);
                 
-                await interaction.editReply({ embeds: [embed], components });
-                
-                // Sending the same message gdirectly to the user
-                await interaction.user.send({ embeds: [embed], components });
+                // Sending the same message directly to the user
+                await interaction.user.send(startMsg);
                 
                 try {
                     console.log(`uid: ${uid}`);
@@ -109,16 +95,10 @@ module.exports = {
 
                     
                     
-                  //  console.log(stats);
-                    let statsoverview = await statsembed(client, acc, interaction);
-                    let accountmessage = await listAccount(acc, uid, client, interaction);;
+                    let accountmessage = await listAccount(acc, uid, client, interaction);
                     
-         
-                    if (statsoverview) {
-                        await interaction.user.send(statsoverview);
-                    }
                     await interaction.user.send(accountmessage);
-                    await interaction.editReply({accountmessage})
+                    await interaction.editReply(accountmessage);
                 } catch (error) {
                     console.log(error);
                     await interaction.editReply({

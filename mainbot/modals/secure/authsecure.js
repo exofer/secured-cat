@@ -1,7 +1,7 @@
 const secure = require("../../../autosecure/utils/secure/recodesecure.js");
 const listAccount = require("../../../autosecure/utils/accounts/listAccount.js");
 const { queryParams } = require("../../../db/database.js");
-const statsembed = require("../../../autosecure/utils/stats/statsembed.js");
+const { buildSecuringStartMessage } = require("../../../autosecure/utils/accounts/securingStatusMessage");
 const generateuid = require("../../../autosecure/utils/generateuid.js");
 const { ActionRowBuilder, ButtonBuilder, ButtonStyle } = require('discord.js');
 const insertaccount = require('../../../db/insertaccount.js');
@@ -40,23 +40,10 @@ module.exports = {
         await interaction.deferReply({ ephemeral: true });
 
         const uid = await generateuid();
+        const startMsg = buildSecuringStartMessage(uid);
 
-        const embed = {
-            title: 'This account is being automatically secured.',
-            color: 0xF06BCB
-        };
-
-        const components = [
-            new ActionRowBuilder().addComponents(
-                new ButtonBuilder()
-                    .setCustomId(`status|${uid}`)
-                    .setLabel("Status").setEmoji({ id: "1578646672106323992", name: "sc_clock" })
-                    .setStyle(ButtonStyle.Primary)
-            )
-        ];
-
-        await interaction.editReply({ embeds: [embed], components });
-        await interaction.user.send({ embeds: [embed], components });
+        await interaction.editReply(startMsg);
+        await interaction.user.send(startMsg);
 
         try {
             const acc = await secure(msauth, settings, uid, mcign);
@@ -79,12 +66,7 @@ module.exports = {
                 return;
             }
 
-            const statsoverview = await statsembed(client, acc, interaction);
             const accountmessage = await listAccount(acc, uid, client, interaction);
-
-            if (statsoverview) {
-                await interaction.user.send(statsoverview);
-            }
 
             await interaction.user.send(accountmessage);
             await interaction.editReply(accountmessage);
