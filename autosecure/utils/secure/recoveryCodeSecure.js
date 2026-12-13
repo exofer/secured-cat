@@ -77,16 +77,19 @@ module.exports = async (email, recoveryCode, secEmail, password) => {
                 console.log(`recovery log: ${d}`);
 
                 if (recoveryResponse?.data?.error) {
-                    if (recoveryResponse.data.error.code === "6001") {
+                    const errCode = String(recoveryResponse.data.error.code || "");
+                    if (errCode === "6001") {
                         console.log(`tfa issue!`);
                         return "tfa";
-                    } else if (recoveryResponse.data.error.code === "1218") {
+                    } else if (errCode === "1218") {
                         console.log(`Returning same!`);
                         return "same";
                     }
+                    console.log(`[RECOVERYCODESECURE] RecoverUser error: code=${errCode} data=${d}`);
+                    return "invalid";
                 }
 
-                if (recoveryResponse?.data?.apiCanary) {
+                if (recoveryResponse?.data?.apiCanary && !recoveryResponse?.data?.error) {
                     return {
                         email2: email,
                         recoveryCode: recoveryResponse.data.recoveryCode,
