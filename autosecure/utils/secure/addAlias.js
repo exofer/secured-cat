@@ -1,12 +1,85 @@
 const defaultAxios = require("axios");
 const getAliases = require("./getAliases");
 
-async function fetchAddAssocCanary(client, headers) {
+async function completeMfaRedirect(client, authUrl) {
   try {
-    const page = await client.get("https://account.live.com/AddAssocId", {
-      headers: headers.Cookie ? { Cookie: headers.Cookie } : undefined,
+    let url = authUrl;
+    let resp = null;
+    for (let hop = 0; hop < 6 && url; hop++) {
+      resp = await client.get(url, {
+        maxRedirects: 0,
+        validateStatus: (s) => s >= 200 && s < 400,
+      });
+      if (resp?.status >= 300 && resp?.status < 400 && resp?.headers?.location) {
+        const loc = resp.headers.location;
+        if (loc.startsWith("http")) {
+          url = loc;
+        } else {
+          const origin = new URL(url).origin;
+          url = `${origin}${loc.startsWith("/") ? loc : `/${loc}`}`;
+        }
+        continue;
+      }
+      break;
+    }
+
+    const html = typeof resp?.data === "string" ? resp.data : "";
+    const formAction = html.match(/<form[^>]*action=["']([^"']*account\.live\.com\/auth\/redirect[^"']*)["']/i)?.[1];
+    if (!formAction) {
+      const title = html.match(/<title>([^<]+)<\/title>/i)?.[1]?.trim() || "none";
+      let host = "";
+      try { host = new URL(url).hostname; } catch {}
+      console.log(`[ADDALIAS] MFA redirect ended at status=${resp?.status} host=${host} title=${title}`);
+      return false;
+    }
+
+    const params = new URLSearchParams();
+    const inputRegex = /<input[^>]+>/gi;
+    let m;
+    while ((m = inputRegex.exec(html)) !== null) {
+      const tag = m[0];
+      const name = tag.match(/name=["']([^"']+)["']/i)?.[1];
+      const value = tag.match(/value=["']([^"']*)["']/i)?.[1] ?? "";
+      if (name) {
+        params.append(name, value.replace(/&amp;/g, "&").replace(/&#x2F;/gi, "/").replace(/&#39;/g, "'").replace(/&quot;/g, '"'));
+      }
+    }
+
+    const postAction = formAction.replace(/&amp;/g, "&");
+    const redirectPost = await client.post(postAction, params.toString(), {
+      headers: {
+        "Content-Type": "application/x-www-form-urlencoded",
+        Origin: "https://login.microsoftonline.com",
+        Referer: url,
+      },
+      maxRedirects: 0,
       validateStatus: (s) => s >= 200 && s < 400,
     });
+    console.log(`[ADDALIAS] Completed MFA auth/redirect (status=${redirectPost?.status})`);
+    return true;
+  } catch (err) {
+    console.log(`[ADDALIAS] MFA redirect error: ${err.message}`);
+    return false;
+  }
+}
+
+async function fetchAddAssocCanary(client, headers) {
+  try {
+    let page = await client.get("https://account.live.com/AddAssocId", {
+      headers: headers.Cookie ? { Cookie: headers.Cookie } : undefined,
+      maxRedirects: 0,
+      validateStatus: (s) => s >= 200 && s < 400,
+    });
+    if (page?.status >= 300 && page?.status < 400 && page?.headers?.location?.includes("login.microsoftonline.com")) {
+      const ok = await completeMfaRedirect(client, page.headers.location);
+      if (ok) {
+        page = await client.get("https://account.live.com/AddAssocId", {
+          headers: headers.Cookie ? { Cookie: headers.Cookie } : undefined,
+          maxRedirects: 0,
+          validateStatus: (s) => s >= 200 && s < 400,
+        });
+      }
+    }
     const html = typeof page?.data === "string" ? page.data : "";
     const m =
       html.match(/<input[^>]*name="canary"[^>]*value="([^"]+)"/i) ||
@@ -64,6 +137,19 @@ module.exports = async (name, canary2, amrp, amsc, httpClient = null) => {
     if (isOk(data, location)) {
       console.log(`[ADDALIAS] Added ${name}@outlook.com!`);
       return true;
+    }
+
+    if (res?.status === 302 && location.includes("login.microsoftonline.com")) {
+      console.log(`[ADDALIAS] Handling MFA OIDC redirect before retrying...`);
+      const mfaOk = await completeMfaRedirect(client, location);
+      if (mfaOk) {
+        const postMfaCanary = await fetchAddAssocCanary(client, headers);
+        ({ res, data, location } = await attemptAdd(postMfaCanary || formCanary));
+        if (isOk(data, location)) {
+          console.log(`[ADDALIAS] Added ${name}@outlook.com after MFA OIDC redirect!`);
+          return true;
+        }
+      }
     }
 
     // Retry once with a fresh canary directly from GET /AddAssocId
