@@ -23,7 +23,7 @@ module.exports = async function handlerecsecure(disabledtfa, axios, netid, email
     
     if (!disabledtfa){
             console.log(`Retrying to disable 2FA as required`)
-            await disableTfa(axios)
+            await disableTfa(axios, apiCanary)
         }
     
     console.time("recoveryTime");
@@ -54,7 +54,7 @@ module.exports = async function handlerecsecure(disabledtfa, axios, netid, email
         if (retry < 1) {
             console.log(`Retrying recovery, disabling 2FA.`);
             try {
-                await disableTfa(axios);
+                await disableTfa(axios, apiCanary);
             } catch (err) {
                 console.log(`Error disabling 2FA: ${err.message}`);
             }
