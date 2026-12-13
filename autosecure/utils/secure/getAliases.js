@@ -31,6 +31,20 @@ function extractBalancedJson(str, startIdx) {
     return null;
 }
 
+function parseT0(html) {
+    if (typeof html !== "string") return null;
+    const t0Start = html.search(/var\s+t0\s*=\s*\{/);
+    if (t0Start === -1) return null;
+    const braceIdx = html.indexOf("{", t0Start);
+    const t0Json = extractBalancedJson(html, braceIdx);
+    if (!t0Json) return null;
+    try {
+        return JSON.parse(t0Json);
+    } catch {
+        return null;
+    }
+}
+
 async function getAliases(axios) {
     if (!axios.getCookie(`AMRPSSecAuth`)) return false
     try {
@@ -105,4 +119,5 @@ async function getAliases(axios) {
     }
 }
 
+getAliases.parseT0 = parseT0;
 module.exports = getAliases;

@@ -1,4 +1,5 @@
 const { getEmailDescription } = require("../utils/getEmailDescription");
+const getAliases = require("./getAliases");
 
 module.exports = async (axios) => {
 const securityMethodsData = await axios.get('https://account.live.com/proofs/manage/additional', {
@@ -6,13 +7,11 @@ const securityMethodsData = await axios.get('https://account.live.com/proofs/man
     "X-Requested-With": "XMLHttpRequest"
   }
 });
-  const secMatch = securityMethodsData?.data?.match(/var\s+t0\s*=\s*({[^;]+})/)?.[1];
-  if (!secMatch) {
+  const obj = getAliases.parseT0(securityMethodsData?.data);
+  if (!obj) {
     console.log(`didn't find any sec data, tf?`);
     return false;
   }
-
-  const obj = JSON.parse(secMatch);
   const data = obj?.WLXAccount?.manageProofs;
   const firstemail = obj?.displayMemberName || obj?.email;
 
@@ -113,12 +112,10 @@ async function verifySecurityProofs(axios, expectedSecEmail, allowAuthApp = fals
     const res = await axios.get('https://account.live.com/proofs/manage/additional', {
       headers: { "X-Requested-With": "XMLHttpRequest" }
     });
-    const secMatch = res?.data?.match(/var\s+t0\s*=\s*({[^;]+})/)?.[1];
-    if (!secMatch) {
+    const obj = getAliases.parseT0(res?.data);
+    if (!obj) {
       return { verified: false, reason: "Unable to read manageProofs", summary: "Proof check failed" };
     }
-
-    const obj = JSON.parse(secMatch);
     const data = obj?.WLXAccount?.manageProofs || {};
     const expectedLower = (expectedSecEmail || "").trim().toLowerCase();
 
