@@ -54,7 +54,7 @@ const BotsView = {
         <div class="card-body">
           <div id="bots-stats-row" style="margin-bottom:20px;"></div>
           <div id="bots-table-container">
-            ${App.waveDots('Loading bot fleet status...', 'lg')}
+            ${App.skeleton('fleet', 3)}
           </div>
         </div>
       </div>
@@ -179,7 +179,7 @@ const BotsView = {
 
   async renderBotSettings(botId) {
     const container = document.getElementById('view-content');
-    container.innerHTML = App.waveDots(`Loading Bot #${botId} control deck...`, 'lg');
+    container.innerHTML = App.skeleton('workspace');
 
     try {
       const [settingsRes, embedsRes, buttonsRes, modalsRes, presetsRes, subusersRes] = await Promise.all([
@@ -806,7 +806,7 @@ const BotsView = {
               <button type="button" class="btn btn-secondary btn-sm" onclick="BotsView.loadAuditLogs(${botId})">Refresh</button>
             </div>
             <div id="bot-audit-container" style="min-height:120px;">
-              <div class="loading-spinner"></div>
+              ${App.skeleton('table', 4)}
             </div>
           </div>
         `;

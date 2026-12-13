@@ -37,12 +37,14 @@ const App = {
         if (me) this.currentUser = me;
       } catch (_) {}
       await this.navigate('share', { token: decodeURIComponent(pathMatch[1]) }, false);
+      this.hideBootLoader();
       return;
     }
 
     // Verify authentication session
     const me = await API.checkMe();
     if (!me) {
+      this.hideBootLoader();
       this.handleUnauthorized();
       return;
     }
@@ -52,7 +54,8 @@ const App = {
     this.updateUserBadge(me);
 
     // Initial navigation
-    this.navigateFromHash();
+    await this.navigateFromHash();
+    this.hideBootLoader();
 
     // Restore desktop sidebar collapsed preference
     if (localStorage.getItem('sidebar_collapsed') === 'true') {
@@ -267,6 +270,8 @@ const App = {
     window.scrollTo({ top: 0, behavior: isMobile ? 'auto' : 'smooth' });
 
     const renderView = async () => {
+      this.startNavProgress();
+      try {
       switch (viewKey) {
         case 'overview':
           await OverviewView.render();
@@ -325,6 +330,9 @@ const App = {
       }
       if (typeof HudFx !== 'undefined') {
         HudFx.hydrate(content || document);
+      }
+      } finally {
+        this.finishNavProgress();
       }
     };
 
@@ -531,17 +539,88 @@ const App = {
     }
   },
 
-  // Charles UX Wave Dots Loading Generator
+  hideBootLoader() {
+    const el = document.getElementById('sc-boot-loader');
+    if (el) el.classList.add('is-done');
+  },
+
+  startNavProgress() {
+    const bar = document.getElementById('sc-nav-progress');
+    if (!bar) return;
+    bar.classList.remove('is-finishing');
+    bar.classList.add('is-loading');
+  },
+
+  finishNavProgress() {
+    const bar = document.getElementById('sc-nav-progress');
+    if (!bar) return;
+    bar.classList.remove('is-loading');
+    bar.classList.add('is-finishing');
+    setTimeout(() => {
+      bar.classList.remove('is-finishing');
+    }, 240);
+  },
+
+  // Orbital Inline Loader (preserves waveDots API)
   waveDots(label = '', size = '') {
-    const sizeClass = size ? `wave-dots-${size}` : '';
+    const sizeClass = size === 'lg' ? 'is-lg' : '';
     return `
-      <div class="wave-dots-loader ${sizeClass}">
-        <div class="wave-dots" role="status" aria-label="Loading">
-          <span></span>
-          <span></span>
-          <span></span>
+      <div class="sc-orbital-inline ${sizeClass}" role="status" aria-label="Loading">
+        <span class="sc-orbital-spin" aria-hidden="true"></span>
+        ${label ? `<span>${label}</span>` : ''}
+      </div>
+    `;
+  },
+
+  // Shape-matched structural skeletons
+  skeleton(variant = 'cards', count = 3) {
+    if (variant === 'overview') {
+      return `
+        <div class="sc-page sc-skel-stack" aria-busy="true" aria-label="Loading overview">
+          <div class="sc-skel sc-skel-hero"></div>
+          <div class="sc-skel-kpi-row">
+            ${Array.from({ length: 5 }, () => '<div class="sc-skel sc-skel-kpi"></div>').join('')}
+          </div>
+          <div class="sc-skel-split">
+            <div class="sc-skel sc-skel-panel"></div>
+            <div class="sc-skel sc-skel-panel"></div>
+          </div>
+          <div class="sc-skel-fleet-grid">
+            ${Array.from({ length: 3 }, () => '<div class="sc-skel sc-skel-card"></div>').join('')}
+          </div>
         </div>
-        ${label ? `<span class="wave-dots-label">${label}</span>` : ''}
+      `;
+    }
+    if (variant === 'fleet') {
+      return `
+        <div class="sc-skel-stack" aria-busy="true" aria-label="Loading bots">
+          <div class="sc-skel sc-skel-row" style="height:56px;"></div>
+          <div class="sc-skel-fleet-grid">
+            ${Array.from({ length: count || 3 }, () => '<div class="sc-skel sc-skel-card"></div>').join('')}
+          </div>
+        </div>
+      `;
+    }
+    if (variant === 'workspace') {
+      return `
+        <div class="sc-skel-stack" aria-busy="true" aria-label="Loading bot workspace">
+          <div class="sc-skel sc-skel-hero" style="height:152px;"></div>
+          <div class="sc-skel-fleet-grid">
+            ${Array.from({ length: 6 }, () => '<div class="sc-skel sc-skel-kpi" style="height:64px;"></div>').join('')}
+          </div>
+        </div>
+      `;
+    }
+    if (variant === 'table') {
+      return `
+        <div class="sc-skel-stack" aria-busy="true" aria-label="Loading table">
+          ${Array.from({ length: count || 4 }, () => '<div class="sc-skel sc-skel-row"></div>').join('')}
+        </div>
+      `;
+    }
+    return `
+      <div class="sc-skel-fleet-grid" aria-busy="true" aria-label="Loading">
+        ${Array.from({ length: count || 3 }, () => '<div class="sc-skel sc-skel-card"></div>').join('')}
       </div>
     `;
   },

@@ -386,7 +386,11 @@ h1, h2, h3, h4, .sc-page-title, .sc-hero-title {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .sc-orbital-visual {
+  .sc-orbital-visual,
+  .sc-boot-ring-outer,
+  .sc-boot-ring-inner,
+  .sc-orbital-spin,
+  .sc-skel::after {
     animation: none !important;
   }
   .btn:active,
@@ -395,5 +399,212 @@ h1, h2, h3, h4, .sc-page-title, .sc-hero-title {
   .sc-bot-card:hover {
     transform: none !important;
     transition: none !important;
+  }
+}
+
+/* ── Top Navigation Progress Bar ───────────────────────────────────────── */
+.sc-nav-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  height: 2px;
+  width: 0%;
+  background: linear-gradient(90deg, #df6fc0 0%, #ecc0e0 60%, #34d399 100%);
+  box-shadow: 0 0 10px rgba(223, 111, 192, 0.55);
+  z-index: 9999;
+  opacity: 0;
+  pointer-events: none;
+  transition: width 260ms var(--sc-ease), opacity 200ms ease;
+}
+.sc-nav-progress.is-loading {
+  opacity: 1;
+  width: 72%;
+}
+.sc-nav-progress.is-finishing {
+  opacity: 1;
+  width: 100%;
+}
+
+/* ── Full-Page Orbital Boot Screen ─────────────────────────────────────── */
+.sc-boot-loader {
+  position: fixed;
+  inset: 0;
+  z-index: 9500;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  background:
+    radial-gradient(480px 320px at 50% 44%, rgba(223, 111, 192, 0.11), transparent 70%),
+    #030206;
+  transition: opacity 280ms var(--sc-ease), visibility 280ms var(--sc-ease);
+}
+.sc-boot-loader.is-done {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+.sc-boot-rig {
+  position: relative;
+  width: 76px;
+  height: 76px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.sc-boot-ring-outer {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255, 255, 255, 0.08);
+  border-top-color: #df6fc0;
+  border-right-color: rgba(236, 192, 224, 0.55);
+  animation: scSpin 1.15s linear infinite;
+}
+.sc-boot-ring-inner {
+  position: absolute;
+  inset: 12px;
+  border-radius: 50%;
+  border: 1.5px dashed rgba(223, 111, 192, 0.35);
+  border-bottom-color: #34d399;
+  animation: scSpinReverse 1.9s linear infinite;
+}
+.sc-boot-core {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  background: rgba(223, 111, 192, 0.14);
+  border: 1px solid rgba(223, 111, 192, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #ecc0e0;
+}
+.sc-boot-label {
+  font-family: var(--font-display, 'Chakra Petch', sans-serif);
+  font-size: 0.92rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--text-main, #f4f4f5);
+}
+.sc-boot-sub {
+  font-size: 0.78rem;
+  color: var(--text-muted, #a1a1aa);
+  margin-top: -10px;
+}
+
+@keyframes scSpin {
+  to { transform: rotate(360deg); }
+}
+@keyframes scSpinReverse {
+  to { transform: rotate(-360deg); }
+}
+
+/* ── Orbital Inline Loader (replaces generic dots) ─────────────────────── */
+.sc-orbital-inline {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 18px 16px;
+  color: var(--text-muted, #a1a1aa);
+  font-size: 0.85rem;
+}
+.sc-orbital-inline.is-lg {
+  width: 100%;
+  padding: 36px 20px;
+  flex-direction: column;
+  gap: 12px;
+}
+.sc-orbital-spin {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.1);
+  border-top-color: #df6fc0;
+  border-right-color: #ecc0e0;
+  animation: scSpin 0.85s linear infinite;
+  flex-shrink: 0;
+}
+.sc-orbital-inline.is-lg .sc-orbital-spin {
+  width: 32px;
+  height: 32px;
+}
+
+/* ── Structural Skeleton Loading System ────────────────────────────────── */
+@keyframes scSkelSweep {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(100%); }
+}
+
+.sc-skel {
+  position: relative;
+  overflow: hidden;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid rgba(255, 255, 255, 0.04);
+}
+.sc-skel::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(223, 111, 192, 0.11) 48%,
+    rgba(236, 192, 224, 0.07) 56%,
+    transparent 100%
+  );
+  animation: scSkelSweep 1.55s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.sc-skel-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.sc-skel-hero {
+  height: 190px;
+  border-radius: 18px;
+}
+.sc-skel-kpi-row {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+}
+.sc-skel-kpi {
+  height: 76px;
+  border-radius: 14px;
+}
+.sc-skel-split {
+  display: grid;
+  grid-template-columns: 1.45fr 1fr;
+  gap: 16px;
+}
+.sc-skel-panel {
+  height: 240px;
+  border-radius: 16px;
+}
+.sc-skel-fleet-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(295px, 1fr));
+  gap: 14px;
+}
+.sc-skel-card {
+  height: 172px;
+  border-radius: 16px;
+}
+.sc-skel-row {
+  height: 46px;
+  border-radius: 10px;
+}
+
+@media (max-width: 900px) {
+  .sc-skel-kpi-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .sc-skel-split {
+    grid-template-columns: 1fr;
   }
 }

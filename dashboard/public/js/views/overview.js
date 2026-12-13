@@ -98,6 +98,10 @@ const OverviewView = {
     const container = document.getElementById('view-content');
     if (!container) return;
 
+    if (!this.lastData) {
+      container.innerHTML = App.skeleton('overview');
+    }
+
     if (!this._liveBound) {
       this._liveBound = true;
       window.addEventListener('sc:live-event', (e) => {

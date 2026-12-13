@@ -19,7 +19,7 @@ const ProxiesView = {
             Configure residential or datacenter proxies to bypass Microsoft IP rate limits during securing and ban verification.
           </p>
           <div id="proxies-table-container">
-            ${App.waveDots('Loading configured proxies...', 'lg')}
+            ${App.skeleton('table', 4)}
           </div>
         </div>
       </div>
