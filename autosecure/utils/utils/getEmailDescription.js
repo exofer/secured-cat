@@ -20,8 +20,10 @@ async function getEmailDescription(time, secEmail, getcode = false, checkdomain 
             return;
         }
 
+        const safeTime = Math.max(0, Number(time || 0) - 5000);
+
         watchForEmail(secEmail, async (emailData) => {
-            if (emailData.time > time) {
+            if (emailData.time >= safeTime) {
                 if (getcode) {
                     const code = await extractCode(emailData.description);
                     resolveOnce(code);
@@ -36,9 +38,9 @@ async function getEmailDescription(time, secEmail, getcode = false, checkdomain 
                 try {
                     const results = await queryParams(
                         `SELECT description, time FROM emails 
-                         WHERE receiver = ? AND time > ? 
+                         WHERE LOWER(receiver) = LOWER(?) AND time >= ? 
                          ORDER BY time DESC LIMIT 1`,
-                        [secEmail, time]
+                        [secEmail, safeTime]
                     );
 
                     if (results && results.length > 0) {

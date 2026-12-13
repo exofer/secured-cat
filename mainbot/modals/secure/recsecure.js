@@ -153,9 +153,10 @@ module.exports = {
         }
 
         let secEmail1 = profiles.Credentials.OtcLoginEligibleProofs[0];
-        const otpSent = await sendotp(email, secEmail1.data);
+        const targetLoginEmail = data.email2 || email;
+        const otpSent = await sendotp(targetLoginEmail, secEmail1.data);
 
-        const waitForOtp = async (startTime, secEmail, timeoutMs = 90000, intervalMs = 5000) => {
+        const waitForOtp = async (startTime, secEmail, timeoutMs = 120000, intervalMs = 3000) => {
             const deadline = Date.now() + timeoutMs;
             while (Date.now() < deadline) {
                 const code = await getEmailDescription(startTime, secEmail, true);
