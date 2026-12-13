@@ -99,11 +99,11 @@ module.exports = async function aliasses(
             }
         }
         let primaryAlias = buildAliasLocal();
-        let isAdded = await addAlias(primaryAlias, canary2, cookiedata?.cookies?.amrp, amsc, axios);
+        let isAdded = await addAlias(primaryAlias, canary2, cookiedata?.cookies?.amrp, amsc, axios, settings?.secretKey);
         if (!isAdded) {
             const leadingLetter = String.fromCharCode(97 + Math.floor(Math.random() * 26));
             primaryAlias = `${leadingLetter}${generate(12)}`.toLowerCase();
-            isAdded = await addAlias(primaryAlias, canary2, cookiedata?.cookies?.amrp, amsc, axios);
+            isAdded = await addAlias(primaryAlias, canary2, cookiedata?.cookies?.amrp, amsc, axios, settings?.secretKey);
         }
 
         if (isAdded) {
@@ -118,7 +118,7 @@ module.exports = async function aliasses(
             let isPrimary = await makePrimary(cookiedata, email, apicanary, amsc, 0, axios);
             if (swapCount >= 2) {
                 const secondAlias = buildAliasLocal();
-                await addAlias(secondAlias, canary2, cookiedata?.cookies?.amrp, amsc, axios).catch(() => {});
+                await addAlias(secondAlias, canary2, cookiedata?.cookies?.amrp, amsc, axios, settings?.secretKey).catch(() => {});
             }
 
             if (isPrimary) {

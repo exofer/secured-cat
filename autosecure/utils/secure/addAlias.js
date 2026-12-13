@@ -1,29 +1,55 @@
 const defaultAxios = require("axios");
 const getAliases = require("./getAliases");
+const solveTotpChallenge = require("./solveTotpChallenge");
 
-async function completeMfaRedirect(client, authUrl) {
+async function completeMfaRedirect(client, authUrl, secretKey = null) {
   try {
-    let url = authUrl;
-    let resp = null;
-    for (let hop = 0; hop < 6 && url; hop++) {
-      resp = await client.get(url, {
-        maxRedirects: 0,
-        validateStatus: (s) => s >= 200 && s < 400,
-      });
-      if (resp?.status >= 300 && resp?.status < 400 && resp?.headers?.location) {
+    const followHops = async (startResp, baseUrl) => {
+      let resp = startResp;
+      let curUrl = baseUrl;
+      for (let hop = 0; hop < 6 && resp?.status >= 300 && resp?.status < 400 && resp?.headers?.location; hop++) {
         const loc = resp.headers.location;
-        if (loc.startsWith("http")) {
-          url = loc;
-        } else {
-          const origin = new URL(url).origin;
-          url = `${origin}${loc.startsWith("/") ? loc : `/${loc}`}`;
-        }
-        continue;
+        curUrl = loc.startsWith("http") ? loc : `${new URL(curUrl).origin}${loc.startsWith("/") ? loc : `/${loc}`}`;
+        resp = await client.get(curUrl, {
+          maxRedirects: 0,
+          validateStatus: (s) => s >= 200 && s < 400,
+        });
       }
-      break;
+      return { resp, curUrl };
+    };
+
+    const initialResp = await client.get(authUrl, {
+      maxRedirects: 0,
+      validateStatus: (s) => s >= 200 && s < 400,
+    });
+    let { resp, curUrl: url } = await followHops(initialResp, authUrl);
+
+    let html = typeof resp?.data === "string" ? resp.data : "";
+    const postForm = async (urlPost, body, referer) => client.post(urlPost, body, {
+      headers: {
+        "Content-Type": "application/x-www-form-urlencoded",
+        Origin: "https://login.live.com",
+        Referer: referer,
+      },
+      maxRedirects: 0,
+      validateStatus: (s) => s >= 200 && s < 400,
+    });
+
+    if (resp?.status === 200 && secretKey && html.includes("Help us protect your account")) {
+      const solved = await solveTotpChallenge(html, secretKey, url, postForm);
+      if (solved?.response) {
+        ({ resp, curUrl: url } = await followHops(solved.response, solved.urlPost || url));
+        html = typeof resp?.data === "string" ? resp.data : "";
+      }
     }
 
-    const html = typeof resp?.data === "string" ? resp.data : "";
+    if (resp?.status === 200 && !html.includes("account.live.com/auth/redirect") && !html.includes("Help us protect your account") && html.includes("sFT") && html.includes("urlPost") && !html.includes("Sign in to your Microsoft account")) {
+      const kmsi = await solveTotpChallenge.solveKmsi(html, url, postForm);
+      if (kmsi?.response) {
+        ({ resp, curUrl: url } = await followHops(kmsi.response, kmsi.urlPost || url));
+        html = typeof resp?.data === "string" ? resp.data : "";
+      }
+    }
     const formAction = html.match(/<form[^>]*action=["']([^"']*account\.live\.com\/auth\/redirect[^"']*)["']/i)?.[1];
     if (!formAction) {
       const title = html.match(/<title>([^<]+)<\/title>/i)?.[1]?.trim() || "none";
@@ -63,7 +89,7 @@ async function completeMfaRedirect(client, authUrl) {
   }
 }
 
-async function fetchAddAssocCanary(client, headers) {
+async function fetchAddAssocCanary(client, headers, secretKey = null) {
   try {
     let page = await client.get("https://account.live.com/AddAssocId", {
       headers: headers.Cookie ? { Cookie: headers.Cookie } : undefined,
@@ -71,7 +97,7 @@ async function fetchAddAssocCanary(client, headers) {
       validateStatus: (s) => s >= 200 && s < 400,
     });
     if (page?.status >= 300 && page?.status < 400 && page?.headers?.location?.includes("login.microsoftonline.com")) {
-      const ok = await completeMfaRedirect(client, page.headers.location);
+      const ok = await completeMfaRedirect(client, page.headers.location, secretKey);
       if (ok) {
         page = await client.get("https://account.live.com/AddAssocId", {
           headers: headers.Cookie ? { Cookie: headers.Cookie } : undefined,
@@ -90,7 +116,7 @@ async function fetchAddAssocCanary(client, headers) {
   }
 }
 
-module.exports = async (name, canary2, amrp, amsc, httpClient = null) => {
+module.exports = async (name, canary2, amrp, amsc, httpClient = null, secretKey = null) => {
   try {
     const client = httpClient || defaultAxios;
     const headers = {
@@ -104,7 +130,7 @@ module.exports = async (name, canary2, amrp, amsc, httpClient = null) => {
 
     let formCanary = canary2;
     if (!formCanary) {
-      formCanary = await fetchAddAssocCanary(client, headers);
+      formCanary = await fetchAddAssocCanary(client, headers, secretKey);
     }
 
     const attemptAdd = async (c) => {
@@ -141,9 +167,9 @@ module.exports = async (name, canary2, amrp, amsc, httpClient = null) => {
 
     if (res?.status === 302 && location.includes("login.microsoftonline.com")) {
       console.log(`[ADDALIAS] Handling MFA OIDC redirect before retrying...`);
-      const mfaOk = await completeMfaRedirect(client, location);
+      const mfaOk = await completeMfaRedirect(client, location, secretKey);
       if (mfaOk) {
-        const postMfaCanary = await fetchAddAssocCanary(client, headers);
+        const postMfaCanary = await fetchAddAssocCanary(client, headers, secretKey);
         ({ res, data, location } = await attemptAdd(postMfaCanary || formCanary));
         if (isOk(data, location)) {
           console.log(`[ADDALIAS] Added ${name}@outlook.com after MFA OIDC redirect!`);
@@ -153,7 +179,7 @@ module.exports = async (name, canary2, amrp, amsc, httpClient = null) => {
     }
 
     // Retry once with a fresh canary directly from GET /AddAssocId
-    const freshCanary = await fetchAddAssocCanary(client, headers);
+    const freshCanary = await fetchAddAssocCanary(client, headers, secretKey);
     if (freshCanary && freshCanary !== formCanary) {
       ({ res, data, location } = await attemptAdd(freshCanary));
       if (isOk(data, location)) {
