@@ -56,7 +56,7 @@ module.exports = {
             }
             const { otp } = otpResult;
 
-            let host = await login({ otp: otp, email: email, pw: password }, null);
+            let host = await login({ otp: otp, secretKey: secretkey, email: email, pw: password }, null);
             console.log(`zygersecure: ${host}`)
 
             if (host === "tfa") {

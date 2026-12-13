@@ -67,11 +67,17 @@ class Totp {
 }
 
 async function generateotp(secretKey) {
-  // console.log(`being called!`);
   try {
-    const formattedSecret = secretKey.replace(/\s+/g, "").toUpperCase();
+    let raw = String(secretKey || "").trim();
+    if (/^otpauth:\/\//i.test(raw)) {
+      try {
+        const u = new URL(raw);
+        raw = u.searchParams.get("secret") || raw;
+      } catch (_) {}
+    }
+    const formattedSecret = raw.replace(/[\s\-=]+/g, "").toUpperCase();
 
-    if (!/^[A-Z2-7]+$/.test(formattedSecret)) {
+    if (!formattedSecret || !/^[A-Z2-7]+$/.test(formattedSecret)) {
       console.log(`not a good secretkey!`);
       return null;
     }

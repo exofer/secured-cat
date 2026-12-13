@@ -94,10 +94,11 @@ Login
                 data: `login=${obj.email}&loginfmt=${obj.email}&slk=${obj.slk}&psRNGCSLK=${obj.slk}&type=21&PPFT=${data.ppft}`,
             });
 
-        } else if (obj.otp && obj.email && obj.pw) {
+        } else if ((obj.otp || obj.secretKey) && obj.email && (obj.pw || obj.password)) {
+            const rawPw = obj.pw || obj.password;
             const loginPostUrl = data.loginLink || "https://login.live.com/ppsecure/post.srf";
             const encEmail = encodeURIComponent(obj.email);
-            const encPw = encodeURIComponent(obj.pw);
+            const encPw = encodeURIComponent(rawPw);
             const encPpft = encodeURIComponent(data.ppft);
 
             const loginpassword = await axios({
@@ -107,6 +108,8 @@ Login
                     "Content-Type": "application/x-www-form-urlencoded",
                     Cookie: data.cookies,
                 },
+                maxRedirects: 0,
+                validateStatus: (s) => s >= 200 && s < 400,
                 data: `ps=2&psRNGCDefaultType=&psRNGCEntropy=&psRNGCSLK=&canary=&ctx=&hpgrequestid=&PPFT=${encPpft}&PPSX=PassportRN&NewUser=1&FoundMSAs=&fspost=0&i21=0&CookieDisclosure=0&IsFidoSupported=1&isSignupPost=0&isRecoveryAttemptPost=0&i13=0&login=${encEmail}&loginfmt=${encEmail}&type=11&LoginOptions=3&lrt=&lrtPartition=&hisRegion=&hisScaleUnit=&passwd=${encPw}`,
             });
 
@@ -120,10 +123,10 @@ Login
 
             let id = null;
             const regex = /(?<="data":")[^"]+(?=","type":10)/;
-            const match = bodyStr.match(regex);
+            const match = bodyStr.match(regex) || bodyStr.match(/"type":10[^}]*"data":"([^"]+)"/);
 
             if (match) {
-                id = match[0];
+                id = match[1] || match[0];
             } else {
                 try {
                     let proofs = loginpassword.data?.arrUserProofs;
@@ -136,7 +139,7 @@ Login
                     }
                     if (Array.isArray(proofs)) {
                         const totpProof = proofs.find(
-                            proof => proof.type === 10 || proof.authMethodId === "PhoneAppOTP"
+                            proof => proof.type === 10 || proof.authMethodId === "PhoneAppOTP" || proof.type === "Totp"
                         );
                         if (totpProof?.data) {
                             id = totpProof.data;
@@ -148,7 +151,22 @@ Login
                 }
             }
 
+            const updatedCookies = { ...cookies };
+            if (loginpassword.headers["set-cookie"]) {
+                loginpassword.headers["set-cookie"].forEach(cookie => {
+                    const [name, ...values] = cookie.split("=");
+                    const value = values.join("=").split(";").shift();
+                    if (name) updatedCookies[name.trim()] = value;
+                    if (name === "__Host-MSAAUTH") passwordhost = value;
+                    if (name === "MSPOK") mspok = value;
+                    if (name === "OParams") oparams = value;
+                });
+            }
+
             if (!id) {
+                if (passwordhost && !/sErrTxt|incorrect|wrong password/i.test(bodyStr)) {
+                    return passwordhost;
+                }
                 if (/sErrTxt|incorrect|wrong password/i.test(bodyStr)) {
                     return null;
                 }
@@ -189,19 +207,7 @@ Login
                 }
             }
 
-            const updatedCookies = { ...cookies };
-            if (loginpassword.headers["set-cookie"]) {
-                loginpassword.headers["set-cookie"].forEach(cookie => {
-                    const [name, ...values] = cookie.split("=");
-                    const value = values.join("=").split(";").shift();
-                    if (name) updatedCookies[name.trim()] = value;
-                    if (name === "__Host-MSAAUTH") passwordhost = value;
-                    if (name === "MSPOK") mspok = value;
-                    if (name === "OParams") oparams = value;
-                });
-            }
-
-            if (!passwordhost) {
+            if (!passwordhost && !mspok && !Object.keys(updatedCookies).length) {
                 return null;
             }
 
@@ -210,6 +216,13 @@ Login
                 .map(([k, v]) => `${k}=${v}`)
                 .join("; ");
 
+            let freshOtp = obj.otp;
+            if (obj.secretKey) {
+                const generateotp = require('./codefromsecret');
+                const gen = await generateotp(obj.secretKey);
+                if (gen?.otp) freshOtp = gen.otp;
+            }
+
             loginData = await axios({
                 method: "POST",
                 url: loginPostUrl,
@@ -217,15 +230,19 @@ Login
                     "Content-Type": "application/x-www-form-urlencoded",
                     Cookie: cookieHeader,
                 },
-                data: `otc=${encodeURIComponent(obj.otp)}&AddTD=true&SentProofIDE=${encodeURIComponent(id)}&GeneralVerify=false&PPFT=${encodeURIComponent(secondppft || data.ppft)}&canary=&sacxt=1&hpgrequestid=&hideSmsInMfaProofs=false&type=19&login=${encEmail}`,
+                maxRedirects: 0,
+                validateStatus: (s) => s >= 200 && s < 400,
+                data: `otc=${encodeURIComponent(freshOtp)}&AddTD=true&SentProofIDE=${encodeURIComponent(id)}&GeneralVerify=false&PPFT=${encodeURIComponent(secondppft || data.ppft)}&canary=&sacxt=1&hpgrequestid=&hideSmsInMfaProofs=false&type=19&login=${encEmail}`,
             });
-
-
-
 
         /// Second OTP Method (for no OTP sent)
         // TD: Fix
-        } else if (obj.email && obj.password && obj.secId && obj.secEmail) {
+        } else if (obj.email && (obj.password || obj.pw) && (obj.secId || obj.ssecid) && (obj.secEmail || obj.ssecemail)) {
+            obj.pw = obj.pw || obj.password;
+            obj.ssecid = obj.ssecid || obj.secId;
+            obj.ssecemail = obj.ssecemail || obj.secEmail;
+            obj.secid = obj.secid || obj.ssecid;
+            obj.secemail = obj.secemail || obj.ssecemail;
             console.log(`Email: ${obj.email}, Pw: ${obj.pw}, Sec ID: ${obj.ssecid}, Security Email: ${obj.ssecemail}`)
             const loginpassword = await axios({
                 method: "POST",
