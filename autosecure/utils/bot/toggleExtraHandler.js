@@ -48,6 +48,11 @@ module.exports = async function toggleExtraHandler(client, interaction) {
       [JSON.stringify(ex), ownerid, botnumber]
     );
 
+    if (tab === "set") {
+      const listSettings = require("../settings/listSettings");
+      const msg = await listSettings(client, ownerid, true);
+      return interaction.update(msg);
+    }
     if (tab === "autosecure") {
       const msg = await autosecureMsg(botnumber, ownerid);
       return interaction.update(msg);

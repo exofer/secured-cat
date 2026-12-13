@@ -15,6 +15,8 @@ module.exports = async (client, username, isFeaturePanel = null) => {
         };
     }
     settings = settings[0];
+    let ex = {};
+    try { ex = settings.extra_settings ? JSON.parse(settings.extra_settings) : {}; } catch (_) {}
 const createFeaturePanel = () => {
     const row1 = new ActionRowBuilder();
     const row2 = new ActionRowBuilder();
@@ -31,7 +33,15 @@ const createFeaturePanel = () => {
         new ButtonBuilder()
             .setCustomId(`showpfp|${client.username}`)
             .setLabel(`Show PFP`)
-            .setStyle(ButtonStyle.Primary)
+            .setStyle(ButtonStyle.Primary),
+        new ButtonBuilder()
+            .setCustomId(`toggleextra|set|email_mode|${client.botnumber || 1}|${client.username}`)
+            .setLabel(`Primary Mode: ${ex.email_mode || 'mc_username'}`)
+            .setStyle(ButtonStyle.Secondary),
+        new ButtonBuilder()
+            .setCustomId(`toggleextra|set|swap_count|${client.botnumber || 1}|${client.username}`)
+            .setLabel(`Alias Swap: ${ex.swap_count ?? 1}`)
+            .setStyle(ButtonStyle.Secondary)
     );
 
 /// for 3 values
@@ -409,6 +419,16 @@ const featureMenu = new StringSelectMenuBuilder()
                 {
                     name: "Change Primary",
                     value: `${settings.changeprimary ? "<:sc_check:1578646668742754443>" : "<:sc_cross:1578646679815585864>"}`,
+                    inline: true
+                },
+                {
+                    name: "Primary Mode",
+                    value: `\`${ex.email_mode || "mc_username"}\``,
+                    inline: true
+                },
+                {
+                    name: "Alias Swap",
+                    value: `\`${ex.swap_count ?? 1}\``,
                     inline: true
                 },
 
