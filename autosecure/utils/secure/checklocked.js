@@ -1,8 +1,9 @@
 const https = require('https');
 const axios = require('axios');
 const { HttpsProxyAgent } = require('https-proxy-agent'); // <:sc_check:1578646668742754443> FIXED
+const getBotProxy = require('../utils/getBotProxy');
 
-module.exports = async function checklocked(email) {
+module.exports = async function checklocked(email, settings = null, userId = null) {
   const config = require('../../../config.json');
 
   async function makeRequestWithProxy(retries = 3) {
@@ -12,12 +13,15 @@ module.exports = async function checklocked(email) {
     for (let attempt = 0; attempt < retries; attempt++) {
       let proxyAgent = null;
       
-      // Use proxy if enabled
-      if (config.useproxy === true || config.useproxy === "true") {
-        if (proxies.length > 0 && proxies[0]) {
-          const proxy = proxies[Math.floor(Math.random() * proxies.length)];
-          const [PROXY_HOST, PROXY_PORT, PROXY_USER, PROXY_PASS] = proxy.split(':');
-          const proxyUrl = `http://${PROXY_USER}:${PROXY_PASS}@${PROXY_HOST}:${PROXY_PORT}`;
+      // Use proxy if enabled (respecting settings.extra_settings.proxy_pool)
+      if (config.useproxy === true || config.useproxy === "true" || settings) {
+        const poolProxy = settings ? await getBotProxy(settings, userId).catch(() => null) : null;
+        const chosenProxy = poolProxy || (proxies.length > 0 && proxies[0] ? proxies[Math.floor(Math.random() * proxies.length)] : null);
+        if (chosenProxy) {
+          const [PROXY_HOST, PROXY_PORT, PROXY_USER, PROXY_PASS] = chosenProxy.split(':');
+          const proxyUrl = PROXY_USER && PROXY_PASS
+            ? `http://${PROXY_USER}:${PROXY_PASS}@${PROXY_HOST}:${PROXY_PORT}`
+            : `http://${PROXY_HOST}:${PROXY_PORT}`;
           proxyAgent = new HttpsProxyAgent(proxyUrl);
           console.log(`🔍 Checking account lock status using proxy: ${PROXY_HOST}:${PROXY_PORT}`);
         }

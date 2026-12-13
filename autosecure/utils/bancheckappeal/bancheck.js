@@ -341,12 +341,20 @@ async function getProfileData(sessionId) {
     }
 }
 
-async function banchecker(username, uuid, ssid, retries = 1) {
+async function banchecker(username, uuid, ssid, retries = 1, settings = null, userId = null) {
     let lastError = null;
-    
+    const getBotProxy = require('../utils/getBotProxy');
 
     for (let attempt = 0; attempt <= retries; attempt++) {
-        const proxy = getNextProxy();
+        let proxy = null;
+        if (settings) {
+            const pStr = await getBotProxy(settings, userId).catch(() => null);
+            if (pStr) {
+                const [ip, port, pUser, pPass] = pStr.split(':');
+                if (ip && port) proxy = { ip, port: Number(port), username: pUser, password: pPass };
+            }
+        }
+        if (!proxy) proxy = getNextProxy();
         console.log(`Bancheck Proxy: ${JSON.stringify(proxy)}`)
         
         if (!proxy) {

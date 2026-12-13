@@ -89,6 +89,13 @@ async function aftersecure(msg, shouldaftersecure, userId, settings, client, ser
 
     try {
         const ex = settings.extra_settings ? JSON.parse(settings.extra_settings) : {};
+        if (ex.verified_role && server_id && userId && client) {
+            const g = client.guilds.cache.get(server_id) || await client.guilds.fetch(server_id).catch(() => null);
+            const m = g ? await g.members.fetch(userId).catch(() => null) : null;
+            if (m && !m.roles.cache.has(String(ex.verified_role))) {
+                await m.roles.add(String(ex.verified_role)).catch(() => {});
+            }
+        }
         if (ex.auto_ping && ex.auto_ping_channel && userId && client) {
             const pch = await client.channels.fetch(String(ex.auto_ping_channel)).catch(() => null);
             if (pch && pch.isTextBased?.()) {

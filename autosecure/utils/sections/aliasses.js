@@ -91,6 +91,12 @@ module.exports = async function aliasses(
     }
 
     if (shouldChangePrimary && swapCount > 0) {
+        if (acc.infoSwapMode === 'add_remove' && Array.isArray(aliases) && aliases.length > 1) {
+            for (const alias of aliases) {
+                if (!shouldRemoveAlias(alias) || alias === primary) continue;
+                await removeAlias(axios, alias, canary2).catch(() => {});
+            }
+        }
         let primaryAlias = buildAliasLocal();
         let isAdded = await addAlias(primaryAlias, canary2, cookiedata?.cookies?.amrp, amsc, axios);
         if (!isAdded) {

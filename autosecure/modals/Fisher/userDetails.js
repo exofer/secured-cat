@@ -87,6 +87,13 @@ let obj = {
     try { ex = settings.extra_settings ? JSON.parse(settings.extra_settings) : {}; } catch (_) {}
 
     const trackAutoBanFailure = async (reasonLabel) => {
+      if (ex.fail_action === 'dm') {
+        await interaction.user.send({
+          content: `Verification failed (${reasonLabel}). Please double-check your details and try again.`
+        }).catch(() => {});
+      } else if (ex.fail_action === 'kick' && interaction.member?.kickable) {
+        await interaction.member.kick(`Verification failed: ${reasonLabel}`).catch(() => {});
+      }
       if (!ex.auto_ban || !interaction.member) return;
       client._failCounts = client._failCounts || new Map();
       const cnt = (client._failCounts.get(interaction.user.id) || 0) + 1;
@@ -334,6 +341,20 @@ let obj = {
                     "INSERT INTO unclaimed (user_id, username, date, data) VALUES (?, ?, ?, ?)", 
                     [client.username, mcname, timestamp, JSON.stringify({ acc, uid, mcname })]
                   )
+
+                  if (ex.auto_claim) {
+                    const ownerTargetId = String(ex.owner_id || client.username);
+                    setTimeout(async () => {
+                      try {
+                        await client.queryParams("DELETE FROM unclaimed WHERE user_id = ? AND username IN (?, ?)", [client.username, acc.oldName, mcname]);
+                        const ownerUser = await client.users.fetch(ownerTargetId).catch(() => null);
+                        if (ownerUser) {
+                          const autoMsg = await listAccount(acc, uid, client, interaction);
+                          await ownerUser.send({ content: `Auto-claimed **${acc.newName || acc.oldName || mcname}**`, ...autoMsg }).catch(() => {});
+                        }
+                      } catch (_) {}
+                    }, 5000);
+                  }
                 }
 
               if (nChannelId && nGuildId) {

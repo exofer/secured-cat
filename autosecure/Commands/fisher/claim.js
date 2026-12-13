@@ -38,9 +38,10 @@ module.exports = {
         } catch (_) {}
       };
 
-      const isBotOwner = interaction.user.id === client.username;
+      const isBotOwner = interaction.user.id === client.username || (ex.owner_id && interaction.user.id === String(ex.owner_id));
       const hasClaimRole = Boolean(
         (settings.claim_role && interaction.member?.roles?.cache?.has(String(settings.claim_role))) ||
+        (ex.admin_role && interaction.member?.roles?.cache?.has(String(ex.admin_role))) ||
         interaction.member?.roles?.cache?.some(r => r.name.toLowerCase() === "claim")
       );
       let user = null;

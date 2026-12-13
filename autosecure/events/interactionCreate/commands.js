@@ -31,7 +31,15 @@ module.exports = async (client, interaction) => {
         if (interaction.isChatInputCommand()) {
             if (await checkBlacklist(interaction)) return;
 
-            if (cmdObj.mail && client.username !== interaction.user.id) {
+            let botEx = {};
+            try {
+                const cfgRows = await client.queryParams(`SELECT extra_settings FROM autosecure WHERE user_id=? LIMIT 1`, [client.username]);
+                botEx = cfgRows?.[0]?.extra_settings ? JSON.parse(cfgRows[0].extra_settings) : {};
+            } catch (_) {}
+            const isConfiguredOwner = interaction.user.id === client.username || (botEx.owner_id && interaction.user.id === String(botEx.owner_id));
+            const hasAdminRole = Boolean(botEx.admin_role && interaction.member?.roles?.cache?.has(String(botEx.admin_role)));
+
+            if (cmdObj.mail && !isConfiguredOwner && !hasAdminRole) {
                 let users = await client.queryParams(
                     `SELECT * FROM users WHERE user_id=? AND child=?`,
                     [client.username, interaction.user.id]
@@ -41,7 +49,7 @@ module.exports = async (client, interaction) => {
                 }
             }
 for (const [cmdProp, { permission: dbPermission, description }] of Object.entries(userperms)) {
-    if (cmdObj[cmdProp] && interaction.user.id !== client.username) {
+    if (cmdObj[cmdProp] && !isConfiguredOwner && !hasAdminRole) {
         let users = await client.queryParams(
             `SELECT * FROM users WHERE user_id=? AND child=?`,
             [client.username, interaction.user.id]
