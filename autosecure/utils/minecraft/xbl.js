@@ -182,13 +182,33 @@ async function processData(data) {
             return { error: "Third access token redirect did not return a 302 status." };
         }
         
-        const location3 = thirdRedirect.headers.location;
+        let location3 = thirdRedirect.headers.location;
         if (!location3) {
             return { error: "No location header found after second access token redirect." };
+        }
+
+        // Follow up to 2 extra hops if location3 is still on sisu.xboxlive.com or login.live.com without accessToken
+        for (let extraHop = 0; extraHop < 2 && !location3.includes("accessToken=") && (location3.includes("sisu.xboxlive.com") || location3.includes("login.live.com")); extraHop++) {
+            let extraHeaders = {};
+            try {
+                const h = new URL(location3).hostname;
+                if (h.endsWith("live.com") || h.endsWith("microsoft.com")) {
+                    extraHeaders.Cookie = cookie;
+                } else if (Array.isArray(loginResponse.headers['set-cookie']) && loginResponse.headers['set-cookie'].length > 0) {
+                    extraHeaders.Cookie = loginResponse.headers['set-cookie'].map(c => c.split(';')[0]).join('; ');
+                }
+            } catch {}
+            const extraResp = await makeRequest(location3, { headers: extraHeaders });
+            if (extraResp.statusCode === 302 && extraResp.headers?.location) {
+                location3 = extraResp.headers.location;
+            } else {
+                break;
+            }
         }
         
         const match = location3.match(/accessToken=([A-Za-z0-9\-_]+)/);
         if (!match) {
+            console.log(`[XBL] location3 without accessToken: ${location3}`);
             return { error: "Access token not found in location URL." };
         }
         
