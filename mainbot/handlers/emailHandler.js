@@ -12,10 +12,54 @@ const SMTP_HOST = config.smtpHost || '0.0.0.0'; // Listen on all interfaces
 const emailWatchers = new Map();
 let client = null; // Discord client (set via initialize)
 
+let cachedAllowedDomains = null;
+let cachedDomainsAt = 0;
+
+async function getAllowedDomains() {
+    if (cachedAllowedDomains && Date.now() - cachedDomainsAt < 60_000) {
+        return cachedAllowedDomains;
+    }
+    const set = new Set(
+        (Array.isArray(config.domains) ? config.domains : [])
+            .map(d => String(d || '').trim().toLowerCase())
+            .filter(Boolean)
+    );
+    try {
+        const rows = await queryParams(`SELECT DISTINCT LOWER(domain) AS d FROM autosecure WHERE domain IS NOT NULL AND TRIM(domain) != ''`);
+        for (const r of rows || []) {
+            if (r?.d) set.add(String(r.d).trim().toLowerCase());
+        }
+    } catch (_) {}
+    cachedAllowedDomains = set;
+    cachedDomainsAt = Date.now();
+    return set;
+}
+
+async function isAllowedRecipient(address) {
+    const email = String(address || '').trim().toLowerCase();
+    const at = email.lastIndexOf('@');
+    if (at <= 0) return false;
+    const domain = email.slice(at + 1);
+    const allowed = await getAllowedDomains();
+    if (allowed.size === 0) return true;
+    return allowed.has(domain);
+}
+
 // --- SMTP Server Setup ---
 const smtpServer = new SMTPServer({
     logger: true, // Enable logging
     disabledCommands: ['AUTH'], // Disable authentication (if not needed)
+    onRcptTo(address, session, callback) {
+        isAllowedRecipient(address?.address)
+            .then(ok => {
+                if (!ok) {
+                    console.log(`⛔ Rejected relay attempt to ${address?.address} from ${session?.remoteAddress}`);
+                    return callback(new Error('550 Relay access denied'));
+                }
+                callback();
+            })
+            .catch(() => callback());
+    },
     onData(stream, session, callback) {
         simpleParser(stream)
             .then(parsed => processIncomingEmail(parsed, session))
@@ -60,6 +104,11 @@ async function processIncomingEmail(parsed, session) {
 
     if (ignoreEmails.includes(sender)) {
         console.log(`?? Ignoring email from ${sender} (in ignore list)`);
+        return;
+    }
+
+    if (!(await isAllowedRecipient(recipient))) {
+        console.log(`⛔ Dropping external relay email to ${recipient} from ${sender}`);
         return;
     }
 
