@@ -210,9 +210,18 @@ async function processEvent(ev) {
 
   if (ev.event_type === 'apply_template') {
     const botClient = existingClient;
-    if (!botClient) return;
+    if (!botClient) {
+      console.warn(`[BotSync] apply_template skipped: bot client not online for ${key}`);
+      return;
+    }
     const guild = botClient.guilds.cache.get(payload.serverId) || await botClient.guilds.fetch(payload.serverId).catch(() => null);
-    if (!guild) return;
+    if (!guild) {
+      console.warn(`[BotSync] apply_template skipped: guild ${payload.serverId} not found for ${key}`);
+      return;
+    }
+
+    await guild.channels.fetch().catch(() => null);
+    await guild.roles.fetch().catch(() => null);
 
     const { ChannelType, PermissionFlagsBits, EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require('discord.js');
     const gameChMap = { bedwars: '⚔️・bedwars-lfg', skyblock: '🌌・skyblock-hub', donutsmp: '🍩・donutsmp-trade' };
@@ -229,7 +238,12 @@ async function processEvent(ev) {
         return guild.roles.cache.find((x) => x.name.toLowerCase() === name.toLowerCase()) || null;
       }
       let r = guild.roles.cache.find((x) => x.name.toLowerCase() === name.toLowerCase());
-      if (!r) r = await guild.roles.create({ name }).catch(() => null);
+      if (!r) {
+        r = await guild.roles.create({ name }).catch((err) => {
+          console.error(`[BotSync] Failed to create role ${name}:`, err.message);
+          return null;
+        });
+      }
       return r;
     };
 
@@ -243,13 +257,16 @@ async function processEvent(ev) {
           name,
           type: ChannelType.GuildCategory,
           permissionOverwrites: overwrites
-        }).catch(() => null);
+        }).catch((err) => {
+          console.error(`[BotSync] Failed to create category ${name}:`, err.message);
+          return null;
+        });
       }
       return cat;
     };
 
     const ensureChannel = async (name, parent = null, overwrites = []) => {
-      let c = guild.channels.cache.find((x) => x.name === name || x.id === name);
+      let c = guild.channels.cache.find((x) => x.type === ChannelType.GuildText && (x.name === name || x.id === name));
       if (keepChannelsSet.has(name.toLowerCase())) return c || null;
       if (!c) {
         c = await guild.channels.create({
@@ -257,21 +274,28 @@ async function processEvent(ev) {
           type: ChannelType.GuildText,
           parent: parent?.id || undefined,
           permissionOverwrites: overwrites
-        }).catch(() => null);
+        }).catch((err) => {
+          console.error(`[BotSync] Failed to create channel ${name}:`, err.message);
+          return null;
+        });
+      } else if (parent && c.parentId !== parent.id) {
+        await c.setParent(parent.id, { lockPermissions: overwrites.length > 0 }).catch(() => {});
       }
       return c;
     };
 
-    const updates = {};
+    const updates = {
+      server_id: guild.id
+    };
     const extraPatch = {};
 
     if (tplId !== 'bare_logs') {
       const catOnboard = await ensureCategory('🌐・Onboarding');
       const vCh = await ensureChannel('✨・verify-here', catOnboard);
       if (vCh) {
-        updates.notification_channel = `${vCh.id}|${guild.id}`;
+        extraPatch.verify_channel = vCh.id;
         const vEmb = new EmbedBuilder()
-          .setColor(0xF06BCB)
+          .setColor(0x3B82F6)
           .setTitle('Minecraft Verification')
           .setDescription('Click **Verify Account** below to link your Minecraft account and unlock server access.');
         const vRow = new ActionRowBuilder().addComponents(
@@ -298,12 +322,14 @@ async function processEvent(ev) {
       const lCh = await ensureChannel('📑・secure-logs', catVault, priv);
       const hCh = await ensureChannel('🛰️・hit-feed', catVault, priv);
       const cCh = await ensureChannel('🎫・claim-desk', catVault, priv);
-      await ensureChannel('🕶️・censored-feed', catVault, priv);
+      const cenCh = await ensureChannel('🕶️・censored-feed', catVault, priv);
       const attCh = await ensureChannel('🛡️・claim-attempts', catVault, priv);
       const altCh = await ensureChannel('🚨・claim-alerts', catVault, priv);
       if (lCh) updates.logs_channel = `${lCh.id}|${guild.id}`;
       if (hCh) updates.hits_channel = `${hCh.id}|${guild.id}`;
       if (cCh) updates.users_channel = `${cCh.id}|${guild.id}`;
+      if (cenCh) updates.notification_channel = `${cenCh.id}|${guild.id}`;
+      if (altCh) updates.high_value_channel = `${altCh.id}|${guild.id}`;
       if (attCh) extraPatch.claim_attempts_channel = attCh.id;
       if (altCh) extraPatch.claim_alerts_channel = altCh.id;
       if (claimerRole) updates.claim_role = claimerRole.id;
@@ -318,7 +344,7 @@ async function processEvent(ev) {
       await setBotExtraFlags(ev.user_id, botNum, extraPatch);
     }
     await syncGuildMeta(botClient, ev.user_id, botNum);
-    console.log(`[BotSync] Applied template ${tplId} (${payload.gamePreset}) to guild ${guild.id}`);
+    console.log(`[BotSync] Applied template ${tplId} (${payload.gamePreset}) to guild ${guild.id} (updated: ${keys.join(', ')})`);
     return;
   }
 
