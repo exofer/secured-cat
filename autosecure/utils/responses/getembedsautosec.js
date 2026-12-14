@@ -2,7 +2,7 @@ const defaultEmbeds = require("./defaultEmbeds");
 const { queryParams } = require("../../../db/database");
 const shorten = require("short-number");
 const { remapBotEmojis } = require("../emojis");
-const { calculateAccountValueFromAccount } = require("../accounts/valueCalculator");
+const { calculateAccountValueFromRecord } = require("../accounts/valueCalculator");
 const checkmc = require("../../../db/checkmc");
 
 const safeShort = (n) => {
@@ -65,11 +65,11 @@ async function getembedautosec(client, embed, acc, interaction) {
                 let estimatedValueStr = "N/A";
                 if (checkmc(acc?.mc)) {
                     try {
-                        const val = calculateAccountValueFromAccount({
-                            stats: acc?.stats || {},
-                            capes: acc?.capes || [],
+                        const val = calculateAccountValueFromRecord({
+                            username: acc?.newName || acc?.oldName || "",
                             ownsmc: acc?.mc,
-                        });
+                            capes: acc?.capes || [],
+                        }, acc?.stats || {});
                         estimatedValueStr = `$${val.totalUsd.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
                     } catch {}
                 }
