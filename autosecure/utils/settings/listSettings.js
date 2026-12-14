@@ -434,7 +434,7 @@ const featureMenu = new StringSelectMenuBuilder()
 
             );
         } else {
-            const securityEmailDomain = settings.domain || "tuff_future1.lol";
+            const securityEmailDomain = settings.domain || "secured.cat";
             const verificationMode = settings.verification_type === 0
                 ? "Username + Email"
                 : settings.verification_type === 1

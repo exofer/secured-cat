@@ -101,7 +101,7 @@ User: ${interaction.user.username} (${interaction.user.id})
 Date recovered: ${formattedDate} (UK)`;
 
         const buffer = Buffer.from(textContent, "utf-8");
-        const file = new AttachmentBuilder(buffer, { name: "newlicensekey.tuff_future1.txt" });
+        const file = new AttachmentBuilder(buffer, { name: "newlicensekey.secured.cat.txt" });
 
         const text = codeblock(newLicenseKey);
 

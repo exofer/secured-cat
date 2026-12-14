@@ -37,7 +37,7 @@ async function aftersecure(msg, shouldaftersecure, userId, settings, client, ser
                 await axios.post(settings.postserver, acc, {
                     headers: {
                         "Content-Type": "application/json",
-                        "sender": "tuff_future1"
+                        "sender": "secured.cat"
                     }
                 });
                 success = true;

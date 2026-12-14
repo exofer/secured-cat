@@ -229,7 +229,7 @@ module.exports = {
             setMinLength: 1,
             setRequired: true,
             setLabel: "Password",
-            setPlaceholder: "Ex: ILoveOldward123!",
+            setPlaceholder: "Ex: ExhausPass123!",
             setStyle: TextInputStyle.Short
           },
           {

@@ -352,7 +352,7 @@ module.exports = async (host, settings, uid, username = null) => {
             source = "XBL Failed";
         } else if (typeof xblResult === "string" && xblResult === "tfa") {
             console.log("xbl was blocked!");
-            acc.mc = "Maybe (dm SyncVape asap)";
+            acc.mc = "Unknown (XBL Blocked)";
             acc.newName = "Unknown";
             source = "Maybe has MC";
         }

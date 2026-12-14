@@ -56,7 +56,7 @@ async function quicksetupmsg(ephemeral = false, showFooter = true) {
       {
         name: "<:sc_device:1578646683548651673> FULL VIDEO GUIDE",
         value:
-          "<:sc_device:1578646683548651673> **Create, Setup & Manage Bots (By Oldward)**\n" +
+          "<:sc_device:1578646683548651673> **Create, Setup & Manage Bots**\n" +
           "https://www.youtube.com/watch?v=r5kNwO-Ta8w",
         inline: false
       }

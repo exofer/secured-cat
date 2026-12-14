@@ -16,7 +16,7 @@ module.exports = {
                 setMinLength: 0,
                 setRequired: false,
                 setLabel: "Domain",
-                setPlaceholder: "Example: tuff_future1.xyz",
+                setPlaceholder: "Example: secured.cat",
                 setStyle: TextInputStyle.Short
             }]
         ))
