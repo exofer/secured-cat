@@ -207,7 +207,14 @@ module.exports = async (name, canary2, amrp, amsc, httpClient = null, secretKey 
       } catch {}
     }
 
-    console.log(`[ADDALIAS] Failed (status=${res?.status}, location=${location || "none"})`);
+    const pageTitle = data.match(/<title>([^<]+)<\/title>/i)?.[1]?.trim() || "none";
+    const errSnippet =
+      data.match(/class=["'][^"']*alert-error[^"']*["'][^>]*>([\s\S]*?)<\/div>/i)?.[1]?.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim() ||
+      data.match(/id=["']iAssociatedIdLiveError["'][^>]*>([\s\S]*?)<\/div>/i)?.[1]?.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim() ||
+      data.match(/"sErrTxt"\s*:\s*"([^"]+)"/)?.[1] ||
+      data.match(/code=["'](\d+)["']/)?.[1] ||
+      "none";
+    console.log(`[ADDALIAS] Failed (status=${res?.status}, location=${location || "none"}, title=${pageTitle}, err=${errSnippet})`);
     return false;
   } catch (error) {
     console.log(`[ADDALIAS] Error during addAlias: ${error.message} (status=${error.response?.status || "none"})`);
