@@ -475,7 +475,7 @@ const BotsView = {
         </div>
       </div>
 
-      <div id="bot-tab-stage" oninput="BotsView.markDirty()" onchange="BotsView.markDirty()">
+      <div id="bot-tab-stage" oninput="BotsView.markDirty();BotsView.updateBotPreview()" onchange="BotsView.markDirty();BotsView.updateBotPreview()">
         ${this.renderActiveTab(bot, blacklistedUsers, blacklistedEmails, availableDomains)}
       </div>
     `;
@@ -523,7 +523,7 @@ const BotsView = {
               </div>
               <div class="sc-health-item">
                 <span>Verification mode</span>
-                <span class="badge-tag primary">${ex.commercial_verify ? 'Multi-Method' : (bot.verification_type === 1 ? 'Username/Email' : 'Standard')}</span>
+                <span class="badge-tag primary">${ex.commercial_verify ? 'Multi-Method' : (ex.flow_mode === 'combined' ? 'Username + Email' : 'Username → Email')}</span>
               </div>
             </div>
 
@@ -544,16 +544,59 @@ const BotsView = {
           </div>
         `;
 
-      case 'bot':
+      case 'bot': {
+        const botDispName = bot.botUsername || bot.lastsavedname || bot.username || `Bot #${bot.botnumber || 1}`;
+        const botHandle = `@${String(botDispName).toLowerCase().replace(/[^a-z0-9_]/g, '') || 'autosecure'}`;
+        const isLive = bot.isRunning !== false && ex.is_running !== false;
+        const statusColor = isLive ? '#23a55a' : '#80848e';
+        const actTypeVal = ex.activity_type || 'Playing';
+        const actTextVal = bot.activity || 'Status';
+        const avatarHtml = bot.avatarUrl
+          ? `<img src="${esc(bot.avatarUrl)}" alt="Bot avatar" style="width:68px;height:68px;border-radius:50%;object-fit:cover;display:block;border:4px solid #111214;background:#1e1f22;" />`
+          : `<div style="width:68px;height:68px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:1.35rem;color:#fff;background:linear-gradient(135deg,#5865f2,#f06bcb);border:4px solid #111214;">${esc(botDispName.charAt(0).toUpperCase())}</div>`;
+
         return `
           <div class="sc-acc-stack">
-            ${this._acc('presence', 'Bot presence', `${esc(ex.activity_type || 'Playing')} ${esc(bot.activity || 'Status')}`, `
+            <div style="border-radius:12px;overflow:hidden;border:1px solid rgba(255,255,255,0.08);background:#111214;box-shadow:0 8px 24px rgba(0,0,0,0.35);">
+              <div style="height:64px;background:linear-gradient(135deg,#5865f2 0%,#f06bcb 100%);opacity:0.85;"></div>
+              <div style="padding:0 16px 16px;position:relative;">
+                <div style="display:flex;align-items:flex-end;justify-content:space-between;margin-top:-36px;margin-bottom:10px;">
+                  <div style="position:relative;display:inline-block;">
+                    ${avatarHtml}
+                    <span title="${isLive ? 'Online' : 'Offline'}" style="position:absolute;right:2px;bottom:2px;width:18px;height:18px;border-radius:50%;background:${statusColor};border:3px solid #111214;"></span>
+                  </div>
+                  <span style="font-size:0.72rem;color:#b5bac1;background:#1e1f22;border:1px solid rgba(255,255,255,0.08);padding:4px 9px;border-radius:999px;">
+                    Live Discord Preview
+                  </span>
+                </div>
+                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                  <span style="font-size:1.05rem;font-weight:700;color:#f2f3f5;">${esc(botDispName)}</span>
+                  <span style="display:inline-flex;align-items:center;gap:3px;background:#5865f2;color:#fff;font-size:0.65rem;font-weight:700;padding:2px 6px;border-radius:4px;letter-spacing:0.03em;">✓ APP</span>
+                </div>
+                <div style="font-size:0.78rem;color:#b5bac1;margin-top:2px;">
+                  ${esc(botHandle)}${bot.clientId ? ` · ID: <span style="font-family:var(--font-mono);">${esc(bot.clientId)}</span>` : ''}
+                </div>
+                <div style="margin-top:12px;padding:10px 12px;border-radius:8px;background:#1e1f22;border:1px solid rgba(255,255,255,0.06);display:flex;flex-direction:column;gap:6px;">
+                  <div style="font-size:0.68rem;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:#949ba4;">Activity</div>
+                  <div style="font-size:0.84rem;color:#dbdee1;display:flex;align-items:center;gap:6px;">
+                    <span style="width:8px;height:8px;border-radius:50%;background:${statusColor};display:inline-block;"></span>
+                    <span><strong id="bot-preview-acttype">${esc(actTypeVal)}</strong> <span id="bot-preview-acttext">${esc(actTextVal)}</span></span>
+                  </div>
+                  <div style="font-size:0.74rem;color:#949ba4;display:flex;gap:12px;flex-wrap:wrap;margin-top:2px;">
+                    <span>Prefix: <code id="bot-preview-prefix" style="color:#f2f3f5;">${esc(bot.prefix || 'cat')}</code></span>
+                    <span>Servers: <strong style="color:#f2f3f5;">${Number(bot.guildCount) || 0}</strong></span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            ${this._acc('presence', 'Bot presence', `${esc(actTypeVal)} ${esc(actTextVal)}`, `
               ${this._selectRow('bot-ex-acttype', 'Activity type', 'Type of status shown on the Discord bot profile', [
                 { value: 'Playing', label: 'Playing' },
                 { value: 'Listening', label: 'Listening' },
                 { value: 'Watching', label: 'Watching' },
                 { value: 'Competing', label: 'Competing' }
-              ], ex.activity_type || 'Playing')}
+              ], actTypeVal)}
               ${this._inputRow('bot-cfg-activity', 'Activity text', 'Status text displayed next to the activity type', bot.activity || '', 'Status')}
               ${this._inputRow('bot-cfg-prefix', 'Command prefix', 'Legacy text prefix for commands', bot.prefix || 'cat', 'cat')}
             `)}
@@ -586,6 +629,7 @@ const BotsView = {
             </div>
           </div>
         `;
+      }
 
       case 'server':
         return `
@@ -700,12 +744,12 @@ const BotsView = {
       case 'verification':
         return `
           <div class="sc-acc-stack">
-            ${this._acc('verify_flow', 'Verification mode & flow', ex.flow_mode === 'combined' ? 'Combined' : 'Sequential', `
+            ${this._acc('verify_flow', 'Verification mode & flow', ex.flow_mode === 'combined' ? 'Username + Email' : 'Username → Email', `
               ${this._toggleRow('bot-cfg-claiming', 'Claims enabled', 'Allow authorized users to claim verified accounts', bot.claiming !== 0)}
               ${this._toggleRow('bot-ex-commverify', 'Multi-method mode', 'Show a verification mode dropdown on the embed (Email + OTP, MS Auth, Recovery Code, Bulk JSON)', ex.commercial_verify === true)}
-              ${this._pillRow('bot-ex-flowmode', 'Flow mode', 'How verification steps are presented to users', [
-                { value: 'sequential', label: 'Sequential' },
-                { value: 'combined', label: 'Combined' }
+              ${this._pillRow('bot-ex-flowmode', 'Verification mode', 'Step format inside Discord verification modals', [
+                { value: 'sequential', label: 'Username → Email' },
+                { value: 'combined', label: 'Username + Email' }
               ], ex.flow_mode || 'sequential')}
               ${this._pillRow('bot-ex-userfilter', 'Allow usernames', 'Which usernames are accepted during verification', [
                 { value: 'java', label: 'Java' },
@@ -716,10 +760,6 @@ const BotsView = {
                 { value: 'ssid', label: 'SSID only' }
               ], ex.claim_mode || 'full')}
               ${this._toggleRow('bot-cfg-validateuser', 'Validate username', 'Require valid Minecraft username during verification', bot.validateusername !== 0)}
-              ${this._selectRow('bot-cfg-vtype', 'Verification type', 'Step format inside Discord modals', [
-                { value: '0', label: '0 — Username + Email + OTP' },
-                { value: '1', label: '1 — Email + OTP Only' }
-              ], String(bot.verification_type ?? 0))}
               ${this._discordPickRow('bot-ex-unclaimedch', 'Unclaimed channel ID', 'Posts still-unclaimed usernames here. Blank is off.', 'text', ex.unclaimed_channel || '', 'Channel ID')}
               ${this._inputRow('bot-ex-unclaimedhrs', 'Unclaimed interval (hours)', 'Hours before reposting unclaimed usernames', ex.unclaimed_interval || '24', '24', 'number')}
               ${this._inputRow('bot-ex-claimlbch', 'Claim leaderboard channels', 'Comma-separated channel IDs for top-10 updates after each claim', ex.claim_leaderboard_channels || '', '123,456')}
@@ -1560,6 +1600,18 @@ const BotsView = {
     Toasts.info('Set an OAuth invite link in the Server tab.');
   },
 
+  updateBotPreview() {
+    const actTypeEl = document.getElementById('bot-ex-acttype');
+    const actTextEl = document.getElementById('bot-cfg-activity');
+    const prefixEl = document.getElementById('bot-cfg-prefix');
+    const pType = document.getElementById('bot-preview-acttype');
+    const pText = document.getElementById('bot-preview-acttext');
+    const pPrefix = document.getElementById('bot-preview-prefix');
+    if (pType && actTypeEl) pType.textContent = actTypeEl.value || 'Playing';
+    if (pText && actTextEl) pText.textContent = actTextEl.value.trim() || 'Status';
+    if (pPrefix && prefixEl) pPrefix.textContent = prefixEl.value.trim() || 'cat';
+  },
+
   async startBot(botId) {
     try {
       const res = await API.post(`/api/bots/${botId}/start`, {});
@@ -1770,7 +1822,6 @@ const BotsView = {
     } else if (section === 'verification') {
       payload.claiming = chk('bot-cfg-claiming');
       payload.validateusername = chk('bot-cfg-validateuser');
-      payload.verification_type = parseInt(val('bot-cfg-vtype') || '0', 10);
       payload.verifymsg = val('bot-cfg-verifymsg') || '';
       payload.notification_channel = val('bot-cfg-notifch') || '';
       payload.logs_channel = val('bot-cfg-logsch') || '';

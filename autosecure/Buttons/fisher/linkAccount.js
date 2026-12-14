@@ -153,16 +153,11 @@ let linkAccount = {
         );
       }
 
-      const verificationTypeResult = await client.queryParams(
-        `SELECT verification_type FROM autosecure WHERE user_id = ?`,
-        [client.username]
-      );
-
       const verificationType = subAction === 'split'
         ? 1
-        : (subAction === 'standard' || ex.flow_mode === 'combined')
+        : subAction === 'standard'
           ? 0
-          : verificationTypeResult[0]?.verification_type;
+          : (ex.flow_mode === 'combined' ? 0 : 1);
 
       if (verificationType === 0 || verificationType === undefined) {
         const userModalConfig = await getModal(client, "username");
