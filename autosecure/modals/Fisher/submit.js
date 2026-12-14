@@ -262,16 +262,14 @@ let obj = {
                 const securedEmbed = {
                   embeds: [{
                     color: 0x22C55E,
-                    title: "<:sc_trophy:1578646738737303634> New Claimable Hit",
+                    title: "🏆 New Claimable Hit",
                     description: "A Minecraft account has been secured and is ready to claim.",
                     fields: [
                       { name: "Username", value: `\`${maskedIgn}\``, inline: true },
                       { name: "Minecraft", value: `\`${acc.mc || "Purchased"}\``, inline: true },
                       { name: "Capes", value: `\`${capesText}\``, inline: true },
                       { name: "Hypixel Rank", value: `\`${rankText}\``, inline: true },
-                      { name: "Hypixel NWL", value: `\`${nwlText}\``, inline: true },
-                      { name: "Skyblock NW", value: `\`${sbNw}\``, inline: true },
-                      { name: "Submitted By", value: `${interaction.user.username} (\`${interaction.user.id}\`)`, inline: false }
+                      { name: "Skyblock NW", value: `\`${sbNw}\``, inline: true }
                     ],
                     thumbnail: {
                       url: `https://vzge.me/bust/256/${encodeURIComponent(rawIgn)}.png?y=-40`

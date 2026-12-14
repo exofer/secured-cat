@@ -31,11 +31,24 @@ module.exports = {
       let ex = {};
       try { ex = settings.extra_settings ? JSON.parse(settings.extra_settings) : {}; } catch (_) {}
 
-      const sendClaimLog = async (targetChannelId, message) => {
+      const sendClaimLog = async (targetChannelId, message, { title = "Claim Log", color = 0x2B2D31, accountName = name } = {}) => {
         if (!targetChannelId) return;
         try {
-          const ch = await client.channels.fetch(String(targetChannelId)).catch(() => null);
-          if (ch) await ch.send({ content: message });
+          const ch = await client.channels.fetch(String(targetChannelId).split('|')[0]).catch(() => null);
+          if (ch && ch.isTextBased?.()) {
+            await ch.send({
+              embeds: [{
+                color,
+                title,
+                fields: [
+                  { name: "User", value: `<@${interaction.user.id}> (\`${interaction.user.username}\`)`, inline: true },
+                  { name: "Account", value: `\`${accountName || "Unknown"}\``, inline: true },
+                  { name: "Details", value: message, inline: false }
+                ],
+                timestamp: new Date().toISOString()
+              }]
+            });
+          }
         } catch (_) {}
       };
 
@@ -168,8 +181,11 @@ module.exports = {
           `INSERT INTO bot_audit_logs (bot_user_id, botnumber, action, actor_id, details, created_at) VALUES (?, 1, ?, ?, ?, ?)`,
           [client.username, 'claim_completed', interaction.user.id, `Claimed ${name} (${ex.claim_mode || 'full'})`, Date.now()]
         ).catch(() => {});
+        if (ex.claim_attempts_channel) {
+          sendClaimLog(ex.claim_attempts_channel, `Claimed via /claim (${ex.claim_mode || 'full'})`, { title: "Account Claimed", color: 0x22C55E });
+        }
         if (ex.claim_alerts_channel) {
-          sendClaimLog(ex.claim_alerts_channel, `Claim completed: <@${interaction.user.id}> claimed \`${name}\`.`);
+          sendClaimLog(ex.claim_alerts_channel, `Claimed by <@${interaction.user.id}>`, { title: "Claim Completed", color: 0x22C55E });
         }
         if (ex.claim_leaderboard_channels) {
           const lbIds = String(ex.claim_leaderboard_channels).split(',').map(s => s.trim()).filter(Boolean);
