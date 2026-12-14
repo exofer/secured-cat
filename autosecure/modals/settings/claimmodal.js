@@ -7,6 +7,7 @@ const {
     handleSSIDOnly,
     handleSplitClaim
 } = require("../../utils/bot/claimutils");
+const { recordClaimLog, postClaimLeaderboardToChannels } = require("../../utils/bot/claimLeaderboard");
 
 module.exports = {
     name: "claimmodal",
@@ -128,6 +129,20 @@ module.exports = {
                 }
                 await client.queryParams("DELETE FROM unclaimed WHERE user_id = ? AND username = ?", [client.username, mcname]);
                 await client.queryParams("DELETE FROM unclaimed WHERE user_id = ? AND username = ?", [client.username, acc.oldName]);
+            }
+
+            let ex = {};
+            try { ex = settings.extra_settings ? JSON.parse(settings.extra_settings) : {}; } catch (_) {}
+            await recordClaimLog(client.queryParams.bind(client), {
+                botUserId: client.username,
+                claimerId: interaction.user.id,
+                username: hit.embeds ? storedName : (hit.mcname || storedName),
+                claimMode: ex.claim_mode || 'full',
+                acc: hit.embeds ? null : hit.acc,
+            });
+            if (ex.claim_leaderboard_channels) {
+                const lbIds = String(ex.claim_leaderboard_channels).split(',').map(s => s.trim()).filter(Boolean);
+                await postClaimLeaderboardToChannels(client, client.username, lbIds);
             }
             
            

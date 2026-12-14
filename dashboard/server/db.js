@@ -146,6 +146,7 @@ try {
       claimer_id TEXT NOT NULL,
       username TEXT,
       claim_mode TEXT,
+      estimated_value REAL DEFAULT 0,
       claimed_at INTEGER NOT NULL
     );
     CREATE INDEX IF NOT EXISTS idx_claim_logs_bot_claimer ON claim_logs(bot_user_id, claimer_id);

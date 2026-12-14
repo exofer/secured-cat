@@ -208,6 +208,16 @@ async function processEvent(ev) {
     return;
   }
 
+  if (ev.event_type === 'post_claim_leaderboard') {
+    const botClient = existingClient;
+    if (!botClient) return;
+    const { postClaimLeaderboardToChannels } = require('../../autosecure/utils/bot/claimLeaderboard');
+    const channelIds = Array.isArray(payload.channelIds) ? payload.channelIds : [];
+    const sent = await postClaimLeaderboardToChannels(botClient, ev.user_id, channelIds);
+    console.log(`[BotSync] Posted claim leaderboard for ${key} to ${sent} channel(s)`);
+    return;
+  }
+
   if (ev.event_type === 'apply_template') {
     const botClient = existingClient;
     if (!botClient) {

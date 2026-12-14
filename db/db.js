@@ -271,6 +271,16 @@ accountsbyuser: `CREATE TABLE IF NOT EXISTS accountsbyuser(
     reason TEXT 
   )`,
 
+  claim_logs: `CREATE TABLE IF NOT EXISTS claim_logs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    bot_user_id TEXT NOT NULL,
+    claimer_id TEXT NOT NULL,
+    username TEXT,
+    claim_mode TEXT,
+    estimated_value REAL DEFAULT 0,
+    claimed_at INTEGER NOT NULL
+  )`,
+
   apikey: `CREATE TABLE IF NOT EXISTS apikey (
   id INTEGER,
   apikey TEXT,

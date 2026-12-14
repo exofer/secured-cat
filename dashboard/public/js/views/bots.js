@@ -723,6 +723,10 @@ const BotsView = {
               ${this._discordPickRow('bot-ex-unclaimedch', 'Unclaimed channel ID', 'Posts still-unclaimed usernames here. Blank is off.', 'text', ex.unclaimed_channel || '', 'Channel ID')}
               ${this._inputRow('bot-ex-unclaimedhrs', 'Unclaimed interval (hours)', 'Hours before reposting unclaimed usernames', ex.unclaimed_interval || '24', '24', 'number')}
               ${this._inputRow('bot-ex-claimlbch', 'Claim leaderboard channels', 'Comma-separated channel IDs for top-10 updates after each claim', ex.claim_leaderboard_channels || '', '123,456')}
+              <div style="display:flex;gap:8px;justify-content:flex-end;margin:-4px 0 8px;">
+                <button type="button" class="btn btn-secondary btn-sm" onclick="BotsView.viewClaimLeaderboard(${botId})">Preview Leaderboard</button>
+                <button type="button" class="btn btn-primary btn-sm" onclick="BotsView.postClaimLeaderboard(${botId})">Post Leaderboard</button>
+              </div>
               ${this._toggleRow('bot-ex-autoping', 'Auto ping on verify', 'Ping the member in the channel below after successful verify', ex.auto_ping === true)}
               ${this._discordPickRow('bot-ex-autopingch', 'Auto ping channel ID', 'Target channel for auto-ping', 'text', ex.auto_ping_channel || '', 'Channel ID')}
               ${this._inputRow('bot-cfg-verifymsg', 'Verification embed message', 'Optional override body for the verification message', bot.verifymsg || '', 'Click Verify below to link your Minecraft account')}
@@ -1581,6 +1585,52 @@ const BotsView = {
       const channelId = document.getElementById('bot-cfg-notifch')?.value?.trim() || this.botSettingsData?.bot?.notification_channel || '';
       const res = await API.post(`/api/bots/${botId}/send-verify`, { channelId });
       Toasts.success(res.message || 'Verification embed queued');
+    } catch (err) { Toasts.error(err.message); }
+  },
+
+  async postClaimLeaderboard(botId) {
+    try {
+      const channelIds = document.getElementById('bot-ex-claimlbch')?.value?.trim()
+        || document.getElementById('bot-cfg-usersch')?.value?.trim()
+        || this.botSettingsData?.bot?.extra?.claim_leaderboard_channels
+        || this.botSettingsData?.bot?.users_channel
+        || '';
+      const res = await API.post(`/api/bots/${botId}/post-claim-leaderboard`, { channelIds });
+      Toasts.success(res.message || 'Claim leaderboard queued');
+    } catch (err) { Toasts.error(err.message); }
+  },
+
+  async viewClaimLeaderboard(botId) {
+    try {
+      const res = await API.get(`/api/bots/${botId}/claim-leaderboard`);
+      const fmtUsd = (n) => `$${Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+      const renderRows = (rows, byValue) => rows?.length
+        ? rows.map((r, i) => `<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid rgba(255,255,255,0.06);"><span><strong>#${i + 1}</strong> &lt;@${esc(r.claimer_id)}&gt;</span><span style="font-family:var(--font-mono);">${byValue ? `${fmtUsd(r.value)} (${r.claims})` : `${r.claims} claims (${fmtUsd(r.value)})`}</span></div>`).join('')
+        : '<div style="color:var(--text-muted);font-size:0.85rem;">No claims recorded yet.</div>';
+
+      Modal.open({
+        title: `Claim Leaderboard · Bot #${botId}`,
+        bodyHtml: `
+          <div style="display:flex;gap:12px;margin-bottom:14px;font-size:0.85rem;color:var(--text-muted);">
+            <span>Total Claims: <strong style="color:var(--text);">${res.totalClaims || 0}</strong></span>
+            <span>Total Value: <strong style="color:var(--text);">${fmtUsd(res.totalValue)}</strong></span>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+            <div>
+              <div style="font-weight:600;margin-bottom:8px;">Most Claims</div>
+              ${renderRows(res.mostClaims, false)}
+            </div>
+            <div>
+              <div style="font-weight:600;margin-bottom:8px;">Highest Total Value</div>
+              ${renderRows(res.mostValued, true)}
+            </div>
+          </div>
+        `,
+        footerHtml: `
+          <button type="button" class="btn btn-secondary" onclick="Modal.close()">Close</button>
+          <button type="button" class="btn btn-primary" onclick="Modal.close();BotsView.postClaimLeaderboard(${botId})">Post to Discord</button>
+        `
+      });
     } catch (err) { Toasts.error(err.message); }
   },
 

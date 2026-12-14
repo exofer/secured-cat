@@ -304,6 +304,47 @@ router.post('/:id/send-verify', (req, res) => {
   }
 });
 
+// Get live claim leaderboard stats for this bot
+router.get('/:id/claim-leaderboard', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const bot = get('SELECT * FROM autosecure WHERE id = ?', [id]);
+    if (!bot) return res.status(404).json({ success: false, error: 'Bot not found' });
+    if (!req.user.isAdmin && bot.user_id !== req.user.id) {
+      return res.status(403).json({ success: false, error: 'Unauthorized' });
+    }
+    const { getClaimLeaderboardStats } = require('../../../autosecure/utils/bot/claimLeaderboard');
+    const queryFn = async (sql, params = []) => all(sql, params);
+    const stats = await getClaimLeaderboardStats(queryFn, bot.user_id, 10);
+    res.json({ success: true, ...stats });
+  } catch (error) {
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+// Post claim leaderboard embed to configured or specified channel(s)
+router.post('/:id/post-claim-leaderboard', (req, res) => {
+  try {
+    const { id } = req.params;
+    const bot = get('SELECT * FROM autosecure WHERE id = ?', [id]);
+    if (!bot) return res.status(404).json({ success: false, error: 'Bot not found' });
+    if (!req.user.isAdmin && bot.user_id !== req.user.id) {
+      return res.status(403).json({ success: false, error: 'Unauthorized' });
+    }
+    let ex = {};
+    try { ex = bot.extra_settings ? JSON.parse(bot.extra_settings) : {}; } catch (_) {}
+    const rawInput = String(req.body?.channelIds || req.body?.channelId || ex.claim_leaderboard_channels || bot.users_channel || bot.notification_channel || '').trim();
+    const channelIds = rawInput.split(',').map((s) => s.split('|')[0].trim()).filter(Boolean);
+    if (!channelIds.length) {
+      return res.status(400).json({ success: false, error: 'Set Claim leaderboard channels (or Claims channel) first.' });
+    }
+    queueBotSync('post_claim_leaderboard', bot.user_id, bot.botnumber || 1, { channelIds });
+    res.json({ success: true, message: `Claim leaderboard queued to ${channelIds.length} channel(s)` });
+  } catch (error) {
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
 // Apply server template (autosetup)
 router.post('/:id/apply-template', (req, res) => {
   try {
