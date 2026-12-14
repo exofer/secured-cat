@@ -90,12 +90,16 @@ class HttpClient {
     }
 
     setCookie(cookie) {
-        const [cName] = cookie.split("=");
+        const cleanCookie = String(cookie || "").split(";")[0].trim();
+        if (!cleanCookie) return;
+        const eqIdx = cleanCookie.indexOf("=");
+        if (eqIdx === -1) return;
+        const cName = cleanCookie.slice(0, eqIdx).trim();
         const cookieIndex = this.cookies.findIndex(c => c.startsWith(`${cName}=`));
         if (cookieIndex !== -1) {
-            this.cookies[cookieIndex] = cookie;
+            this.cookies[cookieIndex] = cleanCookie;
         } else {
-            this.cookies.push(cookie);
+            this.cookies.push(cleanCookie);
         }
     }
 

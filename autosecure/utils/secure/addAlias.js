@@ -72,17 +72,20 @@ async function completeMfaRedirect(client, authUrl, secretKey = null) {
     }
 
     const postAction = formAction.replace(/&amp;/g, "&");
-    const redirectPost = await client.post(postAction, params.toString(), {
+    let redirectPost = await client.post(postAction, params.toString(), {
       headers: {
         "Content-Type": "application/x-www-form-urlencoded",
         Origin: "https://login.microsoftonline.com",
         Referer: url,
       },
       maxRedirects: 0,
-      validateStatus: (s) => s >= 200 && s < 400,
+      validateStatus: (s) => s >= 200 && s < 500,
     });
     console.log(`[ADDALIAS] Completed MFA auth/redirect (status=${redirectPost?.status})`);
-    return true;
+    if (redirectPost?.status >= 300 && redirectPost?.status < 400 && redirectPost?.headers?.location) {
+      ({ resp: redirectPost } = await followHops(redirectPost, postAction));
+    }
+    return redirectPost?.status >= 200 && redirectPost?.status < 400;
   } catch (err) {
     console.log(`[ADDALIAS] MFA redirect error: ${err.message}`);
     return false;
@@ -94,7 +97,7 @@ async function fetchAddAssocCanary(client, headers, secretKey = null) {
     let page = await client.get("https://account.live.com/AddAssocId", {
       headers: headers.Cookie ? { Cookie: headers.Cookie } : undefined,
       maxRedirects: 0,
-      validateStatus: (s) => s >= 200 && s < 400,
+      validateStatus: (s) => s >= 200 && s < 500,
     });
     if (page?.status >= 300 && page?.status < 400 && page?.headers?.location?.includes("login.microsoftonline.com")) {
       const ok = await completeMfaRedirect(client, page.headers.location, secretKey);
@@ -102,9 +105,13 @@ async function fetchAddAssocCanary(client, headers, secretKey = null) {
         page = await client.get("https://account.live.com/AddAssocId", {
           headers: headers.Cookie ? { Cookie: headers.Cookie } : undefined,
           maxRedirects: 0,
-          validateStatus: (s) => s >= 200 && s < 400,
+          validateStatus: (s) => s >= 200 && s < 500,
         });
       }
+    }
+    if (page?.status >= 400) {
+      console.log(`[ADDALIAS] GET /AddAssocId returned status=${page.status}`);
+      return null;
     }
     const html = typeof page?.data === "string" ? page.data : "";
     const m =
@@ -140,7 +147,7 @@ module.exports = async (name, canary2, amrp, amsc, httpClient = null, secretKey 
         {
           headers,
           maxRedirects: 0,
-          validateStatus: (status) => status >= 200 && status < 400,
+          validateStatus: (status) => status >= 200 && status < 500,
         }
       );
       const data = typeof res?.data === "string" ? res.data : JSON.stringify(res?.data || "");
@@ -203,7 +210,7 @@ module.exports = async (name, canary2, amrp, amsc, httpClient = null, secretKey 
     console.log(`[ADDALIAS] Failed (status=${res?.status}, location=${location || "none"})`);
     return false;
   } catch (error) {
-    console.error("Error during addAlias POST request:", error.message);
+    console.log(`[ADDALIAS] Error during addAlias: ${error.message} (status=${error.response?.status || "none"})`);
     return false;
   }
 };
