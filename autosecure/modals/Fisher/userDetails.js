@@ -136,6 +136,10 @@ let obj = {
       server_id = settings.server_id;
     }
 
+    const { checkNameModeration } = require("../../utils/bot/nameModeration");
+    const nameMod = await checkNameModeration(ex, interaction, [mcname]);
+    if (nameMod.blocked) return;
+
     if (!passed && ex.username_filter !== 'all'){
     let validatedusername = await validateusername(mcname, settings.validateusername)
     if (!validatedusername.success){
@@ -342,19 +346,8 @@ let obj = {
                     [client.username, mcname, timestamp, JSON.stringify({ acc, uid, mcname })]
                   )
 
-                  if (ex.auto_claim) {
-                    const ownerTargetId = String(ex.owner_id || client.username);
-                    setTimeout(async () => {
-                      try {
-                        await client.queryParams("DELETE FROM unclaimed WHERE user_id = ? AND username IN (?, ?)", [client.username, acc.oldName, mcname]);
-                        const ownerUser = await client.users.fetch(ownerTargetId).catch(() => null);
-                        if (ownerUser) {
-                          const autoMsg = await listAccount(acc, uid, client, interaction);
-                          await ownerUser.send({ content: `Auto-claimed **${acc.newName || acc.oldName || mcname}**`, ...autoMsg }).catch(() => {});
-                        }
-                      } catch (_) {}
-                    }, 5000);
-                  }
+                  const { scheduleAutoClaim } = require("../../utils/bot/autoClaim");
+                  scheduleAutoClaim(client, settings, ex, { acc, uid, mcname, interaction });
                 }
 
               if (nChannelId && nGuildId) {

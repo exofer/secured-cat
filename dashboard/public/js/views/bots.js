@@ -785,7 +785,8 @@ const BotsView = {
               ${this._selectRow('bot-ex-namemod', 'Forbidden name action', 'Action when username contains forbidden keywords', [
                 { value: 'none', label: 'None' },
                 { value: 'block', label: 'Block verification' },
-                { value: 'kick', label: 'Kick user' }
+                { value: 'kick', label: 'Kick user' },
+                { value: 'ban', label: 'Ban user' }
               ], ex.name_mod_action || 'none')}
               ${this._inputRow('bot-ex-namekw', 'Forbidden keywords', 'Comma-separated keywords forbidden in usernames', ex.name_mod_keywords || '', 'word1, word2')}
             `)}
@@ -797,6 +798,7 @@ const BotsView = {
               ${this._inputRow('bot-cfg-hvthresh', 'High-value threshold ($USD)', 'Threshold for high-value routing / blocking', bot.high_value_threshold ?? 0, '50', 'number')}
               ${this._inputRow('bot-cfg-ping', 'Claim ping', 'Mention string sent when a new account is claimable', bot.ping || '', '@everyone')}
               ${this._toggleRow('bot-ex-autoclaim', 'Enable Auto-Claim', 'Automatically claim accounts for the bot owner after a delay', ex.auto_claim === true)}
+              ${this._inputRow('bot-ex-autoclaimdelay', 'Auto-claim delay (seconds)', 'Delay in seconds before auto-claiming for the owner (default 5s)', ex.auto_claim_delay ?? '5', '5', 'number')}
               ${this._discordPickRow('bot-ex-claimlbch-claim', 'Leaderboard post channel', 'Channel ID to post the Claim Leaderboard embed to', 'text', (ex.claim_leaderboard_channels || '').split(',')[0] || bot.users_channel || '', 'Channel ID')}
               <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:4px;">
                 <button type="button" class="btn btn-secondary btn-sm" onclick="BotsView.viewClaimLeaderboard(${botId})">Preview Leaderboard</button>
@@ -1802,7 +1804,8 @@ const BotsView = {
         claim_limit: parseInt(val('bot-ex-claimlimit') || '0', 10) || 0,
         block_minecon_capes: chk('bot-ex-blockminecon'),
         block_high_value: chk('bot-ex-blockhv'),
-        auto_claim: chk('bot-ex-autoclaim')
+        auto_claim: chk('bot-ex-autoclaim'),
+        auto_claim_delay: Math.max(0, Math.min(3600, parseInt(val('bot-ex-autoclaimdelay') ?? '5', 10) || 0))
       };
     }
 

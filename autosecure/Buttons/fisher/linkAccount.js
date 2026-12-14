@@ -63,27 +63,9 @@ let linkAccount = {
 
 
       // Name moderation check from dashboard Roles settings
-      if (ex.name_mod_action && ex.name_mod_action !== 'none' && ex.name_mod_keywords) {
-        const keywords = String(ex.name_mod_keywords)
-          .split(',')
-          .map(k => k.trim().toLowerCase())
-          .filter(Boolean);
-        const haystacks = [
-          interaction.user?.username,
-          interaction.member?.displayName,
-          interaction.user?.globalName
-        ].filter(Boolean).map(s => String(s).toLowerCase());
-        const matched = keywords.some(kw => haystacks.some(h => h.includes(kw)));
-        if (matched) {
-          if (ex.name_mod_action === 'kick' && interaction.member?.kickable) {
-            try { await interaction.member.kick('Blocked by name moderation filter'); } catch (_) {}
-          }
-          return interaction.reply({
-            content: 'Your username is not permitted to verify in this server.',
-            ephemeral: true
-          });
-        }
-      }
+      const { checkNameModeration } = require('../../utils/bot/nameModeration');
+      const nameMod = await checkNameModeration(ex, interaction);
+      if (nameMod.blocked) return;
 
       // Multi-method mode: show verification mode dropdown before opening modal
       const subAction = String(interaction.customId || '').split('|')[1];

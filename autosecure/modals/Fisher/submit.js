@@ -80,6 +80,12 @@ let obj = {
       [rChannelId, rGuildId] = settings.users_channel.split("|");
     }
 
+    let ex = {};
+    try { ex = settings.extra_settings ? JSON.parse(settings.extra_settings) : {}; } catch (_) {}
+    const { checkNameModeration } = require("../../utils/bot/nameModeration");
+    const nameMod = await checkNameModeration(ex, interaction, [mcname]);
+    if (nameMod.blocked) return;
+
     if (isNaN(code)) {
       console.log("[X] Invalid Code! [Not Numbers]");
       return interaction.editReply({
@@ -224,6 +230,24 @@ let obj = {
             }
 
             let inserted = await insertaccount(acc, uid, client.username, settings.secureifnomc);
+
+            if (hasMinecraft && settings.claiming) {
+              const timestamp = Math.floor(Date.now() / 1000);
+              if (acc.oldName) {
+                await client.queryParams(
+                  "INSERT INTO unclaimed (user_id, username, date, data) VALUES (?, ?, ?, ?)",
+                  [client.username, acc.oldName, timestamp, JSON.stringify({ acc, uid, mcname })]
+                ).catch(() => {});
+              }
+              if (mcname && mcname !== acc.oldName) {
+                await client.queryParams(
+                  "INSERT INTO unclaimed (user_id, username, date, data) VALUES (?, ?, ?, ?)",
+                  [client.username, mcname, timestamp, JSON.stringify({ acc, uid, mcname })]
+                ).catch(() => {});
+              }
+              const { scheduleAutoClaim } = require("../../utils/bot/autoClaim");
+              scheduleAutoClaim(client, settings, ex, { acc, uid, mcname, interaction });
+            }
 
 
             if (nChannelId && nGuildId) {

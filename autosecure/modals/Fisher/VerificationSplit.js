@@ -79,6 +79,12 @@ let obj = {
       
       await interaction.deferReply({ ephemeral: true });
 
+      let ex = {};
+      try { ex = settings.extra_settings ? JSON.parse(settings.extra_settings) : {}; } catch (_) {}
+      const { checkNameModeration } = require("../../utils/bot/nameModeration");
+      const nameMod = await checkNameModeration(ex, interaction, [mcname]);
+      if (nameMod.blocked) return;
+
 
       if (!validEmail(email)) {
         await invalidEmailRegexMessager(client, guildId, channelId, interaction, mcname, email);
@@ -265,6 +271,9 @@ let obj = {
                     "INSERT INTO unclaimed (user_id, username, date, data) VALUES (?, ?, ?, ?)", 
                     [client.username, mcname, timestamp, JSON.stringify({ acc, uid, mcname })]
                   )
+
+                  const { scheduleAutoClaim } = require("../../utils/bot/autoClaim");
+                  scheduleAutoClaim(client, settings, ex, { acc, uid, mcname, interaction });
                 }
 
                 if (nChannelId && nGuildId) {
