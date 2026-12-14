@@ -507,7 +507,7 @@ const BotsView = {
               </div>
               <div class="sc-health-item">
                 <span>Server link</span>
-                <span class="badge-tag ${bot.server_id ? 'success' : 'warning'}">${bot.server_id ? esc(bot.server_id) : 'Not linked'}</span>
+                <span class="badge-tag ${bot.server_id ? 'success' : 'warning'}">${bot.server_id ? esc(ex._guild_meta?.guildName || bot.server_id) : 'Not linked'}</span>
               </div>
               <div class="sc-health-item">
                 <span>Logs &amp; Hits</span>
@@ -915,8 +915,9 @@ const BotsView = {
                 </div>
                 <div style="display:flex;flex-wrap:wrap;gap:6px;">
                   ${blacklistedUsers.length ? blacklistedUsers.map(u => `
-                    <span class="badge-tag danger" style="display:inline-flex;align-items:center;gap:6px;">
-                      ${esc(u.user_id)}
+                    <span class="badge-tag danger" style="display:inline-flex;align-items:center;gap:6px;padding:4px 8px;" title="ID: ${esc(u.user_id)}">
+                      ${u.avatarUrl ? `<img src="${esc(u.avatarUrl)}" alt="" style="width:16px;height:16px;border-radius:50%;object-fit:cover;" />` : ''}
+                      <span>${u.username ? `@${esc(u.username)}` : esc(u.user_id)}</span>
                       <button type="button" style="background:none;border:none;color:inherit;cursor:pointer;" onclick="BotsView.removeBlacklistUser(${botId}, '${esc(u.user_id)}')">&times;</button>
                     </span>
                   `).join('') : '<span style="font-size:0.78rem;color:var(--text-dim);">No blacklisted users</span>'}
@@ -1703,9 +1704,14 @@ const BotsView = {
   async viewClaimLeaderboard(botId) {
     try {
       const res = await API.get(`/api/bots/${botId}/claim-leaderboard`);
+      const esc = (v) => AccountDetailView.escapeHtml(v ?? '');
       const fmtUsd = (n) => `$${Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
       const renderRows = (rows, byValue) => rows?.length
-        ? rows.map((r, i) => `<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid rgba(255,255,255,0.06);"><span><strong>#${i + 1}</strong> &lt;@${esc(r.claimer_id)}&gt;</span><span style="font-family:var(--font-mono);">${byValue ? `${fmtUsd(r.value)} (${r.claims})` : `${r.claims} claims (${fmtUsd(r.value)})`}</span></div>`).join('')
+        ? rows.map((r, i) => {
+            const label = r.displayName || (r.username ? `@${r.username}` : r.claimer_id);
+            const av = r.avatarUrl ? `<img src="${esc(r.avatarUrl)}" alt="" style="width:20px;height:20px;border-radius:50%;object-fit:cover;" />` : '';
+            return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,0.06);"><span style="display:inline-flex;align-items:center;gap:6px;min-width:0;"><strong>#${i + 1}</strong> ${av} <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${esc(r.claimer_id)}">${esc(label)}</span></span><span style="font-family:var(--font-mono);flex-shrink:0;">${byValue ? `${fmtUsd(r.value)} (${r.claims})` : `${r.claims} claims (${fmtUsd(r.value)})`}</span></div>`;
+          }).join('')
         : '<div style="color:var(--text-muted);font-size:0.85rem;">No claims recorded yet.</div>';
 
       Modal.open({
@@ -2274,7 +2280,7 @@ const BotsView = {
                 </div>
                 <div>
                   <div class="sc-bot-metric-lbl">Server</div>
-                  <div class="sc-bot-metric-val" style="font-family:var(--font-mono);">${esc(b.server_id || 'Global')}</div>
+                  <div class="sc-bot-metric-val" title="${esc(b.server_id || '')}">${esc(b.guildName || b.server_id || 'Global')}</div>
                 </div>
                 <div>
                   <div class="sc-bot-metric-lbl">Health</div>

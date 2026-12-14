@@ -61,6 +61,8 @@ router.get('/', async (req, res) => {
         isRunning: extra.is_running !== false,
         warnings,
         server_id: b.server_id,
+        guildName: extra._guild_meta?.guildName || '',
+        guildIcon: extra._guild_meta?.guildIcon || '',
         user_id: b.user_id,
         prefix: b.prefix,
         domain: b.domain,
@@ -235,7 +237,8 @@ router.post('/:id/refresh-guild', async (req, res) => {
       return res.status(400).json({ success: false, error: 'Set a Primary Server ID first.' });
     }
 
-    const [chResp, roleResp] = await Promise.all([
+    const [guildResp, chResp, roleResp] = await Promise.all([
+      fetch(`https://discord.com/api/v10/guilds/${guildId}?with_counts=true`, { headers: { Authorization: `Bot ${token}` } }).catch(() => null),
       fetch(`https://discord.com/api/v10/guilds/${guildId}/channels`, { headers: { Authorization: `Bot ${token}` } }),
       fetch(`https://discord.com/api/v10/guilds/${guildId}/roles`, { headers: { Authorization: `Bot ${token}` } })
     ]);
@@ -245,6 +248,7 @@ router.post('/:id/refresh-guild', async (req, res) => {
       return res.status(400).json({ success: false, error: 'Could not fetch guild channels/roles (verify bot is in the server).' });
     }
 
+    const rawGuild = guildResp && guildResp.ok ? await guildResp.json().catch(() => null) : null;
     const rawChannels = await chResp.json();
     const rawRoles = await roleResp.json();
     const channels = (Array.isArray(rawChannels) ? rawChannels : [])
@@ -259,7 +263,25 @@ router.post('/:id/refresh-guild', async (req, res) => {
       .map(r => ({ id: r.id, name: r.name }));
 
     const extra = parseExtra(bot.extra_settings);
-    extra._guild_meta = { guildId, channels, roles, updatedAt: Date.now() };
+    const prevMeta = extra._guild_meta || {};
+    const guildIcon = rawGuild?.icon
+      ? `https://cdn.discordapp.com/icons/${guildId}/${rawGuild.icon}.${rawGuild.icon.startsWith('a_') ? 'gif' : 'png'}?size=128`
+      : (prevMeta.guildIcon || null);
+    const guildBanner = rawGuild?.banner
+      ? `https://cdn.discordapp.com/banners/${guildId}/${rawGuild.banner}.${rawGuild.banner.startsWith('a_') ? 'gif' : 'png'}?size=512`
+      : (prevMeta.guildBanner || null);
+
+    extra._guild_meta = {
+      guildId,
+      guildName: rawGuild?.name || prevMeta.guildName || `Server ${guildId}`,
+      guildIcon,
+      guildBanner,
+      memberCount: Number(rawGuild?.approximate_member_count ?? prevMeta.memberCount ?? 0) || 0,
+      boostCount: Number(rawGuild?.premium_subscription_count ?? prevMeta.boostCount ?? 0) || 0,
+      channels,
+      roles,
+      updatedAt: Date.now()
+    };
     run('UPDATE autosecure SET extra_settings = ? WHERE id = ?', [JSON.stringify(extra), bot.id]);
 
     res.json({ success: true, guildMeta: extra._guild_meta, message: `Loaded ${channels.length} channel(s) and ${roles.length} role(s)` });
@@ -316,7 +338,32 @@ router.get('/:id/claim-leaderboard', async (req, res) => {
     const { getClaimLeaderboardStats } = require('../../../autosecure/utils/bot/claimLeaderboard');
     const queryFn = async (sql, params = []) => all(sql, params);
     const stats = await getClaimLeaderboardStats(queryFn, bot.user_id, 10);
-    res.json({ success: true, ...stats });
+    const resolveUser = async (uid) => {
+      if (!bot.token || !/^\d{17,20}$/.test(String(uid || ''))) return null;
+      try {
+        const r = await fetch(`https://discord.com/api/v10/users/${encodeURIComponent(uid)}`, {
+          headers: { Authorization: `Bot ${bot.token.trim()}` }
+        });
+        if (!r.ok) return null;
+        const u = await r.json();
+        return {
+          username: u.username,
+          displayName: u.global_name || u.username,
+          avatarUrl: u.avatar ? `https://cdn.discordapp.com/avatars/${u.id}/${u.avatar}.png?size=64` : ''
+        };
+      } catch (_) { return null; }
+    };
+    const uniqueIds = [...new Set([...(stats.mostClaims || []), ...(stats.mostValued || [])].map(r => r.claimer_id))];
+    const profileMap = {};
+    await Promise.all(uniqueIds.map(async (uid) => { profileMap[uid] = await resolveUser(uid); }));
+    const enrichRows = (rows) => (rows || []).map(r => ({ ...r, ...(profileMap[r.claimer_id] || {}) }));
+    res.json({
+      success: true,
+      totalClaims: stats.totalClaims,
+      totalValue: stats.totalValue,
+      mostClaims: enrichRows(stats.mostClaims),
+      mostValued: enrichRows(stats.mostValued)
+    });
   } catch (error) {
     res.status(500).json({ success: false, error: error.message });
   }
@@ -483,10 +530,26 @@ router.get('/:id/settings', async (req, res) => {
     }
 
     const botNum = bot.botnumber || 1;
-    const blacklistedUsers = query(
+    const rawBlacklistedUsers = query(
       'SELECT id, user_id FROM blacklisted WHERE client_id = ? AND (botnumber = ? OR botnumber IS NULL)',
       [bot.user_id, botNum]
     );
+    const blacklistedUsers = await Promise.all(rawBlacklistedUsers.map(async (u) => {
+      if (!bot.token || !/^\d{17,20}$/.test(String(u.user_id || ''))) return u;
+      try {
+        const r = await fetch(`https://discord.com/api/v10/users/${encodeURIComponent(u.user_id)}`, {
+          headers: { Authorization: `Bot ${bot.token.trim()}` }
+        });
+        if (!r.ok) return u;
+        const du = await r.json();
+        return {
+          ...u,
+          username: du.username,
+          displayName: du.global_name || du.username,
+          avatarUrl: du.avatar ? `https://cdn.discordapp.com/avatars/${du.id}/${du.avatar}.png?size=64` : ''
+        };
+      } catch (_) { return u; }
+    }));
     const blacklistedEmails = query(
       'SELECT id, email FROM blacklistedemails WHERE client_id = ? AND (botnumber = ? OR botnumber IS NULL)',
       [bot.user_id, botNum]

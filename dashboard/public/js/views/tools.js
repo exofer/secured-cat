@@ -492,10 +492,39 @@ const ToolsView = {
 
     try {
       const res = await API.post('/api/tools/cosmetics', { ssid });
+      const cos = res.cosmetics || {};
+      const esc = (v) => AccountDetailView.escapeHtml(v ?? '');
+      const owned = Array.isArray(cos.cosmetics) ? cos.cosmetics : [];
+      const emotes = Array.isArray(cos.emotes) ? cos.emotes : [];
+      const cosCount = cos.cosmeticCount ?? owned.length ?? 0;
+      const emoteCount = cos.emoteCount ?? emotes.length ?? 0;
+      const lunarRank = cos.rankName || cos.rank || 'None';
       resultBox.innerHTML = `
-        <div style="padding:16px;background:var(--bg-card);border:1px solid var(--border-color);border-radius:var(--radius-md);">
-          <h4 style="font-size:0.9rem;margin-bottom:10px;">Lunar / MC Cosmetics Results</h4>
-          <pre style="font-family:var(--font-mono);font-size:0.8rem;background:rgba(0,0,0,0.3);padding:12px;border-radius:4px;overflow-x:auto;">${JSON.stringify(res.cosmetics, null, 2)}</pre>
+        <div style="padding:16px;background:var(--bg-card);border:1px solid var(--border-color);border-radius:var(--radius-md);display:flex;flex-direction:column;gap:12px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+            <h4 style="font-size:0.9rem;margin:0;">Lunar / MC Cosmetics</h4>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <span class="badge-tag primary">Rank: ${esc(lunarRank)}</span>
+              <span class="badge-tag success">${cosCount} Cosmetics</span>
+              <span class="badge-tag">${emoteCount} Emotes</span>
+            </div>
+          </div>
+          ${owned.length ? `
+            <div>
+              <div style="font-size:0.75rem;color:var(--text-muted);margin-bottom:6px;">Owned Cosmetics</div>
+              <div style="display:flex;flex-wrap:wrap;gap:6px;max-height:140px;overflow-y:auto;">
+                ${owned.slice(0, 60).map(c => `<span class="badge-tag">${esc(typeof c === 'string' ? c : (c.name || c.cosmeticId || c.id || 'Cosmetic'))}</span>`).join('')}
+              </div>
+            </div>
+          ` : '<div style="font-size:0.82rem;color:var(--text-muted);">No owned Lunar cosmetics found.</div>'}
+          ${emotes.length ? `
+            <div>
+              <div style="font-size:0.75rem;color:var(--text-muted);margin-bottom:6px;">Owned Emotes</div>
+              <div style="display:flex;flex-wrap:wrap;gap:6px;max-height:100px;overflow-y:auto;">
+                ${emotes.slice(0, 40).map(e => `<span class="badge-tag">${esc(typeof e === 'string' ? e : (e.name || e.id || 'Emote'))}</span>`).join('')}
+              </div>
+            </div>
+          ` : ''}
         </div>
       `;
     } catch (err) {
@@ -513,10 +542,23 @@ const ToolsView = {
 
     try {
       const res = await API.post('/api/tools/check-ban', { ssid });
+      const r = res.result || {};
+      const esc = (v) => AccountDetailView.escapeHtml(v ?? '');
+      const isBanned = r.banned === true;
+      const isUnbanned = r.banned === false;
+      const badgeCls = isBanned ? 'danger' : (isUnbanned ? 'success' : 'warning');
+      const statusText = isBanned ? 'Banned' : (isUnbanned ? 'Unbanned' : 'Unknown');
       resultBox.innerHTML = `
-        <div style="padding:16px;background:var(--bg-card);border:1px solid var(--border-color);border-radius:var(--radius-md);">
-          <h4 style="font-size:0.9rem;margin-bottom:10px;">Ban Verification Response</h4>
-          <pre style="font-family:var(--font-mono);font-size:0.8rem;background:rgba(0,0,0,0.3);padding:12px;border-radius:4px;overflow-x:auto;">${JSON.stringify(res.result, null, 2)}</pre>
+        <div style="padding:16px;background:var(--bg-card);border:1px solid var(--border-color);border-radius:var(--radius-md);display:flex;flex-direction:column;gap:10px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <h4 style="font-size:0.9rem;margin:0;">Hypixel Ban Status</h4>
+            <span class="badge-tag ${badgeCls}">${statusText}</span>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;font-size:0.82rem;">
+            ${r.reason ? `<div><span style="color:var(--text-muted);">Reason:</span> <strong>${esc(r.reason)}</strong></div>` : ''}
+            ${r.banId || r.id ? `<div><span style="color:var(--text-muted);">Ban ID:</span> <code>${esc(r.banId || r.id)}</code></div>` : ''}
+            ${r.duration || r.remaining ? `<div><span style="color:var(--text-muted);">Duration:</span> <strong>${esc(r.duration || r.remaining)}</strong></div>` : ''}
+          </div>
         </div>
       `;
     } catch (err) {
