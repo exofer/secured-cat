@@ -102,10 +102,6 @@ module.exports = async function aliasses(
         let isAdded = await addAlias(primaryAlias, canary2, cookiedata?.cookies?.amrp, amsc, axios, settings?.secretKey);
         if (!isAdded) {
             primaryAlias = buildAliasLocal();
-            if (emailMode !== 'mc_username') {
-                const leadingLetter = String.fromCharCode(97 + Math.floor(Math.random() * 26));
-                primaryAlias = `${leadingLetter}${generate(12)}`.toLowerCase();
-            }
             isAdded = await addAlias(primaryAlias, canary2, cookiedata?.cookies?.amrp, amsc, axios, settings?.secretKey);
         }
 
