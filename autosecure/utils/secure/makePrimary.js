@@ -70,15 +70,28 @@ module.exports = async (cookiedata, alias, apicanary, amsc, retryCount = 0, http
         }
         setPrimaryStatus.message = "Microsoft rejected the request, please try again later";
     } else if (errorCode === "500" && data?.data?.error?.telemetryContext) {
+        let nextCanary = apicanary;
+        if (httpClient) {
+            try {
+                const check = await getAliases(httpClient);
+                if (check?.[2] && String(check[2]).toLowerCase() === String(alias).toLowerCase()) {
+                    setPrimaryStatus.message = `Verified ${alias} as primary alias`;
+                    setPrimaryStatus.success = true;
+                    console.log(setPrimaryStatus.message);
+                    return true;
+                }
+                if (check?.[3]) nextCanary = check[3];
+            } catch {}
+        }
         if (retryCount < maxRetries) {
             console.log(`[MAKEPRIMARY] Got 500 error, retrying in 3 seconds...`);
             await new Promise(resolve => setTimeout(resolve, 3000));
-            return await module.exports(cookiedata, alias, apicanary, amsc, retryCount + 1, httpClient);
+            return await module.exports(cookiedata, alias, nextCanary, amsc, retryCount + 1, httpClient);
         }
-        setPrimaryStatus.message = "Got error 500 (Services down), assuming primary is set!";
-        setPrimaryStatus.success = true;
+        setPrimaryStatus.message = "Microsoft returned 500 and primary alias did not update";
+        setPrimaryStatus.success = false;
         console.log(setPrimaryStatus.message);
-        return setPrimaryStatus.success;
+        return false;
     } else if (httpClient) {
         try {
             const check = await getAliases(httpClient);

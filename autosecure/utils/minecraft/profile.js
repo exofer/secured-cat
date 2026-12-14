@@ -18,21 +18,26 @@ module.exports = async (ssid) => {
     rawItems = licenses.data.items;
   }
 
-      if (licenses?.data?.items) {
-        for (let item of licenses.data.items) {
-            if (item.name == "product_minecraft" || item.name == "game_minecraft") {
-                if (item.source == "GAMEPASS") {
-                    mc.source = "Gamepass"
-                } else if (item.source == "PURCHASE" || item.source == "MC_PURCHASE") {
-                    mc.source = "Purchased"
-                } else if (item.source) {
-                    mc.source = String(item.source)
-                } else {
-                    mc.source = "Owned"
-                }
-            }
+  if (licenses?.data?.items) {
+    let hasPurchase = false;
+    let hasGamepass = false;
+    let otherSource = null;
+    for (const item of licenses.data.items) {
+      if (item.name === "product_minecraft" || item.name === "game_minecraft") {
+        const src = String(item.source || "").toUpperCase();
+        if (src === "PURCHASE" || src === "MC_PURCHASE") {
+          hasPurchase = true;
+        } else if (src.includes("GAMEPASS")) {
+          hasGamepass = true;
+        } else if (src && !otherSource) {
+          otherSource = String(item.source);
         }
+      }
     }
+    if (hasPurchase) mc.source = "Purchased";
+    else if (hasGamepass) mc.source = "Gamepass";
+    else if (otherSource) mc.source = otherSource;
+  }
 
  // console.log("Raw Items:", rawItems);
 
@@ -100,7 +105,7 @@ module.exports = async (ssid) => {
   mc.ssid = ssid;
   mc.items = finalItems;
   if (mc.name && !mc.source) {
-    mc.source = "Purchased";
+    mc.source = "Owned";
   }
 
   return mc;
