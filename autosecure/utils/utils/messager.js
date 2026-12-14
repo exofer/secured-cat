@@ -9,9 +9,10 @@ const getembedphisher = require("../responses/getembedphisher");
 const { btnEmoji, emojiText, remapBotEmojis } = require("../emojis");
 
 const LOG_COLORS = {
-    AMBER: 0xF06BCB,
-    SUCCESS: 0x22C55E,
-    ERROR: 0xEF4444,
+    AMBER: 0x3B82F6,   // Blue for in-progress / pending phisher states
+    INFO: 0x3B82F6,
+    SUCCESS: 0x22C55E, // Green for verified / secured / completed states
+    ERROR: 0xEF4444,   // Red for failed / invalid / timeout / locked states
 };
 
 function getSkinHeadUrl(mcname) {

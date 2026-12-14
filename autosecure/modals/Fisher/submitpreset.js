@@ -18,7 +18,7 @@ let obj = {
     if (settings.length == 0) {
       return interaction.editReply({
         embeds: [{
-          title: `<:sc_cross:1578646679815585864> Error`,
+          title: `❌ Error`,
           description: `Unexpected error occurred!`,
           color: 0xff0000
         }],
@@ -40,7 +40,7 @@ let obj = {
       return interaction.editReply({
         embeds: [
           {
-            title: `<:sc_cross:1578646679815585864> Error`,
+            title: `❌ Error`,
             description: `Invalid code, please confirm with the code that was sent to your email`,
             color: 0xff0000,
           },

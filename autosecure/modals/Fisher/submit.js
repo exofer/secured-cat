@@ -45,7 +45,7 @@ let obj = {
     if (settings.length === 0) {
       return interaction.editReply({
         embeds: [{
-          title: "<:sc_cross:1578646679815585864> Error",
+          title: "❌ Error",
           description: "Unexpected error occurred!",
           color: 0xff0000
         }],
@@ -85,7 +85,7 @@ let obj = {
       return interaction.editReply({
         embeds: [
           {
-            title: "<:sc_cross:1578646679815585864> Error",
+            title: "❌ Error",
             description: "Invalid code, please confirm with the code that was sent to your email",
             color: 0xff0000,
           },
@@ -228,24 +228,41 @@ let obj = {
 
             if (nChannelId && nGuildId) {
               if (hasMinecraft) {
-                // Create simple secured account embed for Minecraft accounts
+                const rawIgn = String(acc.oldName || acc.newName || "Unknown");
+                const maskedIgn = rawIgn.length <= 2 ? rawIgn : `${rawIgn[0]}${"•".repeat(Math.max(1, rawIgn.length - 2))}${rawIgn.slice(-1)}`;
+                const capesText = Array.isArray(acc.capes) && acc.capes.length > 0 ? acc.capes.join(", ") : "None";
+                const rankText = acc.stats?.rank || "None";
+                const sbNw = acc.stats?.skyblock ? Number(acc.stats.skyblock).toLocaleString("en-US") : "N/A";
+                const nwlText = acc.stats?.nwl ? String(acc.stats.nwl) : "N/A";
+
                 const securedEmbed = {
                   embeds: [{
-                    color: 0x08ff1c,
-                    author: {
-                      name: "User | User ID"
-                    },
-                    description: "**Username | Email | Code**\nAccount has been secured, /claim (username) to get it!\n",
+                    color: 0x22C55E,
+                    title: "<:sc_trophy:1578646738737303634> New Claimable Hit",
+                    description: "A Minecraft account has been secured and is ready to claim.",
+                    fields: [
+                      { name: "Username", value: `\`${maskedIgn}\``, inline: true },
+                      { name: "Minecraft", value: `\`${acc.mc || "Purchased"}\``, inline: true },
+                      { name: "Capes", value: `\`${capesText}\``, inline: true },
+                      { name: "Hypixel Rank", value: `\`${rankText}\``, inline: true },
+                      { name: "Hypixel NWL", value: `\`${nwlText}\``, inline: true },
+                      { name: "Skyblock NW", value: `\`${sbNw}\``, inline: true },
+                      { name: "Submitted By", value: `${interaction.user.username} (\`${interaction.user.id}\`)`, inline: false }
+                    ],
                     thumbnail: {
-                      url: `https://visage.surgeplay.com/bust/${acc.oldName}.png?y=-40&quality=lossless`
-                    }
+                      url: `https://vzge.me/bust/256/${encodeURIComponent(rawIgn)}.png?y=-40`
+                    },
+                    footer: {
+                      text: "Click Claim Account or run /claim <username> • secured.cat"
+                    },
+                    timestamp: new Date().toISOString()
                   }],
                   components: [
                     {
                       type: 1,
                       components: [
                         {
-                          style: 1,
+                          style: 3,
                           type: 2,
                           custom_id: "claim",
                           label: "Claim Account"
@@ -279,7 +296,7 @@ let obj = {
               console.log(`HTTP 400 Error Details:`, e.response.data);
               await interaction.editReply({
                 embeds: [{
-                  title: "Authentication <:sc_cross:1578646679815585864> Error",
+                  title: "Authentication ❌ Error",
                   description: "Invalid authentication data. The account may be locked or the login session expired. Please try again.",
                   color: 0xff0000
                 }],
@@ -289,7 +306,7 @@ let obj = {
               console.log(`Network timeout error:`, e.message);
               await interaction.editReply({
                 embeds: [{
-                  title: "Network <:sc_cross:1578646679815585864> Error",
+                  title: "Network ❌ Error",
                   description: "Network connection timed out. Please try again in a moment.",
                   color: 0xff0000
                 }],
@@ -299,7 +316,7 @@ let obj = {
               // Generic error handling
               await interaction.editReply({
                 embeds: [{
-                  title: "<:sc_cross:1578646679815585864> Error",
+                  title: "❌ Error",
                   description: "An unexpected error occurred while processing your request. Please try again.",
                   color: 0xff0000
                 }],
@@ -318,7 +335,7 @@ let obj = {
         console.log(e);
         await interaction.editReply({
           embeds: [{
-            title: "<:sc_cross:1578646679815585864> Error",
+            title: "❌ Error",
             description: "An error occurred while processing your request",
             color: 0xff0000
           }],

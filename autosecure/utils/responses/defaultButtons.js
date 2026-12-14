@@ -1,11 +1,10 @@
 const { ButtonStyle, ButtonBuilder } = require("discord.js");
-const { btnEmoji } = require("../emojis");
 
 module.exports = (type, obj) => {
   switch (type) {
     case "oauth":
       return new ButtonBuilder()
-        .setEmoji(btnEmoji("check"))
+        .setEmoji("✅")
         .setStyle(ButtonStyle.Link)
         .setLabel(`Link`)
         .setURL(obj.url);
@@ -13,7 +12,7 @@ module.exports = (type, obj) => {
     case "howto":
       return new ButtonBuilder()
         .setCustomId("howto|")
-        .setEmoji(btnEmoji("help"))
+        .setEmoji("❓")
         .setLabel("How to?")
         .setStyle(ButtonStyle.Primary);
 
@@ -27,7 +26,7 @@ module.exports = (type, obj) => {
           return new ButtonBuilder()
         .setCustomId("dsadsadas|")
         .setLabel("Retry")
-        .setEmoji(btnEmoji("refresh"))
+        .setEmoji("🔄")
         .setStyle(ButtonStyle.Primary);
 
 
@@ -46,14 +45,14 @@ module.exports = (type, obj) => {
 
     case "link account":
       return new ButtonBuilder()
-        .setEmoji({ id: "1578646668742754443", name: "sc_check" })
+        .setEmoji("✅")
         .setStyle(ButtonStyle.Success)
         .setLabel(`Link Account`)
         .setCustomId(`link account`);
 
         case "continuedm":
       return new ButtonBuilder()
-        .setEmoji({ id: "1578646668742754443", name: "sc_check" })
+        .setEmoji("✅")
         .setStyle(ButtonStyle.Success)
         .setLabel(`Continue`)
         .setCustomId(`SplitVerification`);

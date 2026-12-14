@@ -7,16 +7,17 @@ const {
 const { btnEmoji, emojiText } = require("../emojis");
 
 const DEFAULT_CLAIM_EMBED = {
-  title: "Buy Claim Access",
+  title: "Claim Access & Hit Delivery",
   description:
-    "Open a ticket below to purchase **claim access** for this bot.\n\n" +
-    "**What you get:**\n" +
-    "• Automated hit claiming & split support\n" +
-    "• Instant DM delivery & stats overview\n" +
-    "• Dedicated support from the bot owner\n\n" +
-    "Click the button below to open a private ticket.",
+    "Open a private ticket below to purchase **claim access** for this bot.\n\n" +
+    "**Included Features:**\n" +
+    "• **Instant DM Delivery** — Receive full credentials, recovery code, 2FA secret, and SSID\n" +
+    "• **Live Account Stats** — Hypixel rank, SkyBlock networth, capes, and estimated value\n" +
+    "• **Automated Split Tracking** — Automatic hit counting and configurable claim splits\n" +
+    "• **Direct Owner Support** — Fast onboarding and role setup inside your ticket\n\n" +
+    "Click **Open Ticket** below to get started.",
   color: 0xF06BCB,
-  footer: { text: "secured.cat" }
+  footer: { text: "secured.cat • Claim Access" }
 };
 
 const DEFAULT_CLAIM_BUTTON = {

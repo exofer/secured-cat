@@ -41,7 +41,7 @@ module.exports = (type, client) => {
       };
     case "invalid":
       return {
-        title: `<:sc_cross:1578646679815585864> Error`,
+        title: `❌ Error`,
         description: `The code you sent was wrong, please try again with a valid code!`,
         color: 0xff0000
       };
@@ -71,7 +71,7 @@ module.exports = (type, client) => {
       };
     case "account doesn't exist":
       return {
-        title: `<:sc_cross:1578646679815585864> Error`,
+        title: `❌ Error`,
         description: `This account doesn't exist, please try again with a valid account!`,
         color: 0xff0000
       };
@@ -140,19 +140,19 @@ module.exports = (type, client) => {
       };
     case "wrongnumber":
       return {
-        title: `${emojiText("cross")} Wrong Number`,
+        title: `❌ Wrong Number`,
         description: `You chose the wrong number, please try again and choose the right number!`,
         color: 0xEF4444
       };
     case "invalidated":
       return {
-        title: `${emojiText("warn")} Failed to find username: %USERNAME%`,
+        title: `⚠️ Failed to find username: %USERNAME%`,
         description: "We have searched for the username `%USERNAME%` and failed to find stats for it. If you still wish to continue, click `Continue`. If you wish to restart, click `Retry`.",
         color: 0xEF4444
       };
     case "timeout":
       return {
-        title: `${emojiText("clock")} Verification Timed Out`,
+        title: `⏳ Verification Timed Out`,
         description: `Timeout, please try again!`,
         color: 0xEF4444
       };
@@ -164,13 +164,13 @@ module.exports = (type, client) => {
       };
     case "codenotnumbers":
       return {
-        title: `${emojiText("cross")} Invalid Code`,
+        title: `❌ Invalid Code`,
         description: `Invalid code, please confirm with the code that was sent to your email`,
         color: 0xEF4444
       };
     case "nomc":
       return {
-        title: `${emojiText("cross")} No Minecraft Found`,
+        title: `❌ No Minecraft Found`,
         description: `We couldn't find your Minecraft Username to verify you, please retry using your Minecraft email!`,
         color: 0xff0000
       };
