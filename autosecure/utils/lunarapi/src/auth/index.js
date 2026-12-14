@@ -1,3 +1,4 @@
+const WebSocket = require("ws");
 const { ClientboundWebSocketMessage, ServerboundWebSocketMessage } = require("../generated/protos/auth/auth")
 const { convertToHighLow, generateHexDigest, publicKeyToPEM } =require("../util");
 const { joinMinecraftServer } = require("./minecraft");

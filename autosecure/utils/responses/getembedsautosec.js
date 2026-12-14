@@ -2,6 +2,8 @@ const defaultEmbeds = require("./defaultEmbeds");
 const { queryParams } = require("../../../db/database");
 const shorten = require("short-number");
 const { remapBotEmojis } = require("../emojis");
+const { calculateAccountValueFromAccount } = require("../accounts/valueCalculator");
+const checkmc = require("../../../db/checkmc");
 
 const safeShort = (n) => {
   const num = typeof n === "number" ? n : Number(n);
@@ -41,6 +43,37 @@ async function getembedautosec(client, embed, acc, interaction) {
                 const skywars = acc?.stats?.skywars || {};
                 const duels = acc?.stats?.duels || {};
 
+                const lunarCosmetics = acc?.lunar?.cosmetics && acc.lunar.cosmetics !== "None" ? acc.lunar.cosmetics : null;
+                const lunarEmotes = acc?.lunar?.emotes && acc.lunar.emotes !== "None" ? acc.lunar.emotes : null;
+                const lunarCosCount = Number(acc?.lunar?.cosamount) || 0;
+                const lunarEmoteCount = Number(acc?.lunar?.emoteamount) || 0;
+                let clientCosmeticsSummary = "None";
+                if (lunarCosmetics || lunarEmotes) {
+                    const parts = [];
+                    if (lunarCosmetics) parts.push(`Lunar Cosmetics (${lunarCosCount}): ${lunarCosmetics}`);
+                    if (lunarEmotes) parts.push(`Lunar Emotes (${lunarEmoteCount}): ${lunarEmotes}`);
+                    const joined = parts.join("\n");
+                    clientCosmeticsSummary = joined.length > 980 ? joined.slice(0, 977) + "..." : joined;
+                }
+
+                const donut = acc?.stats?.donut || null;
+                const donutBalance = donut ? `$${safeShort(donut.money)}` : "N/A";
+                const donutPlaytime = donut
+                    ? (donut.playtimeDays >= 1 ? `${donut.playtimeDays}d (${donut.playtimeHours}h)` : `${donut.playtimeHours}h`)
+                    : "N/A";
+
+                let estimatedValueStr = "N/A";
+                if (checkmc(acc?.mc)) {
+                    try {
+                        const val = calculateAccountValueFromAccount({
+                            stats: acc?.stats || {},
+                            capes: acc?.capes || [],
+                            ownsmc: acc?.mc,
+                        });
+                        estimatedValueStr = `$${val.totalUsd.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+                    } catch {}
+                }
+
                 const replacements = {
                     "%UID%": acc.uid || "",  
                     "%USER%": interaction.user.username || "",
@@ -67,14 +100,18 @@ async function getembedautosec(client, embed, acc, interaction) {
                     "%CAPES%": Array.isArray(acc?.capes) && acc.capes.length > 0 ? acc.capes.join(", ") : "None",
                     "%TIMETAKEN%": acc?.timeTaken || "",
 
-                    "%LUNARCOSMETICS%": acc.lunar.cosmetics,
-                    "%LUNARCOSAMOUNT%": acc.lunar.cosamount,
-                    "%LUNAREMOTES%": acc.lunar.emotes,
-                    "%LUNAREMOTEAMOUNT%": acc.lunar.emoteamount,
-                    "%LUNARPLUSCOSMETICS%": acc.lunar.plusCosmetics,
-                    "%LUNAREQUIPPEDCOSMETICS%": acc.lunar.equippedCosmetics,
-                    "%LUNAREQUIPPEDEMOTES%": acc.lunar.equippedEmotes,
-                    "%LUNARRANK%": acc.lunar.rank,
+                    "%LUNARCOSMETICS%": acc?.lunar?.cosmetics || "None",
+                    "%LUNARCOSAMOUNT%": String(lunarCosCount),
+                    "%LUNAREMOTES%": acc?.lunar?.emotes || "None",
+                    "%LUNAREMOTEAMOUNT%": String(lunarEmoteCount),
+                    "%LUNARPLUSCOSMETICS%": acc?.lunar?.plusCosmetics || "None",
+                    "%LUNAREQUIPPEDCOSMETICS%": acc?.lunar?.equippedCosmetics || "None",
+                    "%LUNAREQUIPPEDEMOTES%": acc?.lunar?.equippedEmotes || "None",
+                    "%LUNARRANK%": acc?.lunar?.rank || "None",
+                    "%CLIENTCOSMETICS%": clientCosmeticsSummary,
+                    "%DONUTBALANCE%": donutBalance,
+                    "%DONUTPLAYTIME%": donutPlaytime,
+                    "%ESTIMATEDVALUE%": estimatedValueStr,
 
                     "%RANK%": acc?.stats?.rank || "None",
                     "%NWL%": safeShort(acc?.stats?.nwl),

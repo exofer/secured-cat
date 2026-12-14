@@ -9,6 +9,7 @@ const getoauths = require("../secure/getoauths");
 const getips = require("../secure/getips");
 const getAddresses = require("../info/getAddresses");
 const getStats = require("../hypixelapi/getStats");
+const { getDonutStats } = require("../donutapi/getDonutStats");
 const getAliases = require("../secure/getAliases");
 const checkmc = require("../../../db/checkmc");
 const { getlunar } = require("../lunarapi/src/index");
@@ -73,7 +74,14 @@ async function getinfo(hasamc, oldname, axios, msatoken, uid, mc, ssid, playxbl,
     promises.push(
       (async () => {
         try {
-          stats = await getStats(oldname);
+          const [hypixelStats, donutRes] = await Promise.all([
+            getStats(oldname).catch(() => null),
+            getDonutStats(oldname).catch(() => null)
+          ]);
+          stats = hypixelStats || {};
+          if (donutRes?.ok && donutRes?.stats) {
+            stats.donut = donutRes.stats;
+          }
         } catch (e) {
           console.error(`Error getting stats for user ${uid}:`, e);
         }
@@ -86,6 +94,7 @@ if (oldname && checkmc(mc)) {
     (async () => {
       try {
         const d = await getlunar(ssid);
+        if (!d) return;
         const [cosmeticRaw, emoteRaw] = JSON.parse(d);
         const now = new Date();
         const cos = JSON.stringify(cosmeticRaw);

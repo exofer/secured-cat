@@ -122,20 +122,20 @@ module.exports = (type, client) => {
       };
     case "statsmsg":
       return {
-        title: `${emojiText("trophy")} Player Stats Overview`,
+        title: `${emojiText("trophy")} Account Stats Overview`,
         color: 0xF06BCB,
         footer: {
           text: "secured.cat"
         },
         fields: [
-          { name: `${emojiText("trophy")} Rank`, value: "%RANK%", inline: true },
-          { name: `${emojiText("terminal")} NWL`, value: "%NWL%", inline: true },
-          { name: `${emojiText("card")} Gifted`, value: "%GIFTED%", inline: true },
-          { name: `${emojiText("wallet")} Networth`, value: "%NETWORTHTOTAL%", inline: true },
-          { name: `${emojiText("sword")} Skill Avg`, value: "%SA%", inline: true },
-          { name: `${emojiText("island")} SB Level`, value: "%SBLVL%", inline: true },
-          { name: `${emojiText("globe")} Lunar Cosmetics`, value: "%LUNARCOSMETICS%", inline: true },
-          { name: `${emojiText("bell")} Lunar Emotes`, value: "%LUNAREMOTES%", inline: true }
+          { name: `${emojiText("trophy")} Hypixel Rank`, value: "%RANK%", inline: true },
+          { name: `${emojiText("terminal")} Network Level`, value: "%NWL%", inline: true },
+          { name: `${emojiText("sword")} Bedwars Level`, value: "%BEDWARSTARS%", inline: true },
+          { name: `${emojiText("wallet")} Skyblock Networth`, value: "%NETWORTHTOTAL%", inline: true },
+          { name: `${emojiText("card")} DonutSMP Balance`, value: "%DONUTBALANCE%", inline: true },
+          { name: `${emojiText("clock")} DonutSMP Playtime`, value: "%DONUTPLAYTIME%", inline: true },
+          { name: `${emojiText("globe")} Client Cosmetics`, value: "%CLIENTCOSMETICS%", inline: false },
+          { name: `${emojiText("wallet")} Estimated Value`, value: "%ESTIMATEDVALUE%", inline: false }
         ]
       };
     case "wrongnumber":

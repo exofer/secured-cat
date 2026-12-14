@@ -1,3 +1,4 @@
+const WebSocket = require("ws");
 const { Handshake, MinecraftIdentity_Type } = require("../generated/protos/assets/assets");
 const { ClientboundWebSocketMessage, ServerboundWebSocketMessage, WebSocketRpcResponse } = require("../generated/protos/assets/assets_common");
 const { SessionIdentifyPush } = require("../generated/protos/assets/push");
