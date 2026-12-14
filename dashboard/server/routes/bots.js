@@ -90,14 +90,28 @@ router.get('/', async (req, res) => {
 });
 
 // Add new bot
-router.post('/', (req, res) => {
+router.post('/', async (req, res) => {
   try {
     const userId = req.user.id;
     const defaultDomain = getDefaultDomain();
     const { token, prefix = 'cat', domain = defaultDomain, server_id = '', activity = '' } = req.body;
 
-    if (!token) {
+    const trimmedToken = String(token || '').trim();
+    if (!trimmedToken) {
       return res.status(400).json({ success: false, error: 'Bot token is required' });
+    }
+    if (trimmedToken.split('.').length !== 3 || trimmedToken.length < 40) {
+      return res.status(400).json({ success: false, error: 'Invalid Discord bot token format.' });
+    }
+
+    const prof = await fetchBotDiscordProfile(trimmedToken);
+    if (!prof || !prof.id) {
+      return res.status(400).json({ success: false, error: 'Invalid Discord bot token — Discord rejected authentication.' });
+    }
+
+    const duplicate = get('SELECT id FROM autosecure WHERE token = ? LIMIT 1', [trimmedToken]);
+    if (duplicate) {
+      return res.status(400).json({ success: false, error: 'This bot token is already added.' });
     }
 
     // Check user slots
@@ -117,13 +131,13 @@ router.post('/', (req, res) => {
 
     run(
       `INSERT INTO autosecure (
-        botnumber, user_id, token, prefix, domain, server_id, activity, creationdate
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-      [nextBotNumber, userId, token.trim(), prefix.trim(), domain.trim(), server_id.trim(), activity.trim(), nowEpoch]
+        botnumber, user_id, lastsavedname, token, prefix, domain, server_id, activity, creationdate
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [nextBotNumber, userId, prof.username || '', trimmedToken, prefix.trim(), domain.trim(), server_id.trim(), activity.trim(), nowEpoch]
     );
 
     queueBotSync('start_bot', userId, nextBotNumber);
-    res.json({ success: true, message: `Bot #${nextBotNumber} added and queued to start!` });
+    res.json({ success: true, message: `Bot "${prof.username}" (#${nextBotNumber}) added and queued to start!` });
   } catch (error) {
     res.status(500).json({ success: false, error: error.message });
   }
@@ -598,7 +612,7 @@ router.get('/:id/settings', async (req, res) => {
 });
 
 // Update bot settings (Identity, Autosecure modules/profile, Phisher/channels) and sync to running bot
-router.put('/:id/settings', (req, res) => {
+router.put('/:id/settings', async (req, res) => {
   try {
     const { id } = req.params;
     const bot = get('SELECT * FROM autosecure WHERE id = ?', [id]);
@@ -647,8 +661,18 @@ router.put('/:id/settings', (req, res) => {
 
     let tokenChanged = false;
     if (typeof body.token === 'string' && body.token.trim() && !body.token.includes('...')) {
+      const nextToken = body.token.trim();
+      if (nextToken.split('.').length !== 3 || nextToken.length < 40) {
+        return res.status(400).json({ success: false, error: 'Invalid Discord bot token format.' });
+      }
+      const prof = await fetchBotDiscordProfile(nextToken);
+      if (!prof || !prof.id) {
+        return res.status(400).json({ success: false, error: 'Invalid Discord bot token — Discord rejected authentication.' });
+      }
       sets.push('token = ?');
-      params.push(body.token.trim());
+      params.push(nextToken);
+      sets.push('lastsavedname = ?');
+      params.push(prof.username || '');
       tokenChanged = true;
     }
 
