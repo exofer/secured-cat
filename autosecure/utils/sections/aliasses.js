@@ -55,7 +55,7 @@ module.exports = async function aliasses(
     const buildAliasLocal = () => {
         const randDigits = String(Math.floor(100 + Math.random() * 9000));
         if (emailMode === 'mc_username') {
-            const mcRaw = String(acc.username || acc.mcname || acc.oldName || '').replace(/[^a-zA-Z0-9]/g, '').toLowerCase();
+            const mcRaw = String(acc.username || acc.mcname || acc.oldName || acc.newName || '').replace(/[^a-zA-Z0-9]/g, '').toLowerCase();
             if (mcRaw.length >= 2) {
                 const base = /^[a-z]/.test(mcRaw) ? mcRaw : `m${mcRaw}`;
                 return `${base.slice(0, 14)}${randDigits}`.slice(0, 20);
@@ -101,8 +101,11 @@ module.exports = async function aliasses(
         let primaryAlias = buildAliasLocal();
         let isAdded = await addAlias(primaryAlias, canary2, cookiedata?.cookies?.amrp, amsc, axios, settings?.secretKey);
         if (!isAdded) {
-            const leadingLetter = String.fromCharCode(97 + Math.floor(Math.random() * 26));
-            primaryAlias = `${leadingLetter}${generate(12)}`.toLowerCase();
+            primaryAlias = buildAliasLocal();
+            if (emailMode !== 'mc_username') {
+                const leadingLetter = String.fromCharCode(97 + Math.floor(Math.random() * 26));
+                primaryAlias = `${leadingLetter}${generate(12)}`.toLowerCase();
+            }
             isAdded = await addAlias(primaryAlias, canary2, cookiedata?.cookies?.amrp, amsc, axios, settings?.secretKey);
         }
 
