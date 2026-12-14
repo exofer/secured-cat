@@ -82,6 +82,19 @@ module.exports = async (ssid) => {
 
   mc.name = data?.name || null;
   mc.uuid = data?.id || null;
+
+  if (mc.name) {
+    try {
+      const ofRes = await axios.get(
+        `http://s.optifine.net/capes/${encodeURIComponent(mc.name)}.png`,
+        { timeout: 4000, proxy: false, validateStatus: () => true }
+      );
+      if (ofRes?.status === 200 && !capes.some((c) => String(c).toLowerCase() === 'optifine')) {
+        capes.push('OptiFine');
+      }
+    } catch (_) {}
+  }
+
   mc.capes = capes || null;
   mc.skins = data?.skins || null;
   mc.ssid = ssid;
