@@ -29,7 +29,7 @@ module.exports = async (cookiedata, alias, apicanary, amsc, retryCount = 0, http
                 emailChecked: true,
                 removeOldPrimary: false
             },
-            { headers }
+            { headers, timeout: 20000 }
         );
     } catch (error) {
         console.log(`[MAKEPRIMARY] Network error: ${error.message}`);
