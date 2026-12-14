@@ -631,10 +631,51 @@ const BotsView = {
         `;
       }
 
-      case 'server':
+      case 'server': {
+        const gMeta = ex._guild_meta || {};
+        const hasGuild = Boolean(gMeta.guildId || bot.server_id);
+        const gName = gMeta.guildName || (bot.server_id ? `Server ${bot.server_id}` : 'No Server Linked');
+        const gId = gMeta.guildId || bot.server_id || '';
+        const gChCount = Array.isArray(gMeta.channels) ? gMeta.channels.length : 0;
+        const gRoleCount = Array.isArray(gMeta.roles) ? gMeta.roles.length : 0;
+        const gMembers = Number(gMeta.memberCount) || 0;
+        const gBoosts = Number(gMeta.boostCount) || 0;
+        const gBannerStyle = gMeta.guildBanner
+          ? `background:url('${esc(gMeta.guildBanner)}') center/cover no-repeat;`
+          : `background:linear-gradient(135deg,#2b2d31 0%,#5865f2 55%,#f06bcb 100%);opacity:0.85;`;
+        const gIconHtml = gMeta.guildIcon
+          ? `<img src="${esc(gMeta.guildIcon)}" alt="Server icon" style="width:62px;height:62px;border-radius:16px;object-fit:cover;display:block;border:4px solid #111214;background:#1e1f22;" />`
+          : `<div style="width:62px;height:62px;border-radius:16px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:1.25rem;color:#fff;background:#5865f2;border:4px solid #111214;">${esc(String(gName).slice(0, 2).toUpperCase())}</div>`;
+
         return `
           <div class="sc-acc-stack">
-            ${this._acc('srv_conn', 'Server connection & invite', bot.server_id ? `Guild ${esc(bot.server_id)}` : 'No primary guild set', `
+            <div style="border-radius:12px;overflow:hidden;border:1px solid rgba(255,255,255,0.08);background:#111214;box-shadow:0 8px 24px rgba(0,0,0,0.35);">
+              <div style="height:68px;${gBannerStyle}"></div>
+              <div style="padding:0 16px 16px;position:relative;">
+                <div style="display:flex;align-items:flex-end;justify-content:space-between;margin-top:-32px;margin-bottom:10px;">
+                  ${gIconHtml}
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="BotsView.refreshGuildMeta(${botId})">Sync Live Server</button>
+                </div>
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                  <span style="font-size:1.05rem;font-weight:700;color:#f2f3f5;">${esc(gName)}</span>
+                  <span style="display:inline-flex;align-items:center;gap:4px;font-size:0.7rem;padding:2px 8px;border-radius:999px;background:${hasGuild ? 'rgba(35,165,90,0.16)' : 'rgba(255,255,255,0.08)'};color:${hasGuild ? '#23a55a' : '#b5bac1'};">
+                    <span style="width:6px;height:6px;border-radius:50%;background:${hasGuild ? '#23a55a' : '#80848e'};"></span>
+                    ${hasGuild ? 'Connected' : 'Not Linked'}
+                  </span>
+                </div>
+                <div style="font-size:0.76rem;color:#b5bac1;margin-top:3px;font-family:var(--font-mono);">
+                  ${gId ? `ID: ${esc(gId)}` : 'Set a Primary Server ID below and click Sync Live Server'}
+                </div>
+                <div style="margin-top:12px;padding:10px 12px;border-radius:8px;background:#1e1f22;border:1px solid rgba(255,255,255,0.06);display:flex;gap:14px;flex-wrap:wrap;font-size:0.78rem;color:#dbdee1;">
+                  <span><strong style="color:#f2f3f5;">${gMembers.toLocaleString('en-US')}</strong> Members</span>
+                  <span><strong style="color:#f2f3f5;">${gChCount}</strong> Channels</span>
+                  <span><strong style="color:#f2f3f5;">${gRoleCount}</strong> Roles</span>
+                  <span><strong style="color:#f2f3f5;">${gBoosts}</strong> Boosts</span>
+                </div>
+              </div>
+            </div>
+
+            ${this._acc('srv_conn', 'Server connection & invite', esc(gName), `
               ${this._inputRow('bot-cfg-server', 'Primary Server ID', 'Discord Guild ID where slash commands and auto-setup operate', bot.server_id || '', 'Guild ID')}
               ${this._inputRow('bot-cfg-oauth', 'OAuth invite / fallback link', 'Optional custom Discord OAuth2 invite URL', bot.oauth_link || '', 'https://discord.com/oauth2/...')}
               <div class="sc-setting-row">
@@ -660,6 +701,7 @@ const BotsView = {
             </div>
           </div>
         `;
+      }
 
       case 'templates':
         return this.renderTemplatesTab(bot);

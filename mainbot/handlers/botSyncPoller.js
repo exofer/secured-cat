@@ -67,7 +67,17 @@ async function syncGuildMeta(botClient, userId, botNum) {
       .map(r => ({ id: r.id, name: r.name }));
 
     await setBotExtraFlags(userId, botNum, {
-      _guild_meta: { guildId: guild.id, guildName: guild.name, channels, roles, updatedAt: Date.now() }
+      _guild_meta: {
+        guildId: guild.id,
+        guildName: guild.name,
+        guildIcon: guild.iconURL?.({ size: 128, extension: 'png' }) || null,
+        guildBanner: guild.bannerURL?.({ size: 512, extension: 'png' }) || null,
+        memberCount: Number(guild.memberCount) || 0,
+        boostCount: Number(guild.premiumSubscriptionCount) || 0,
+        channels,
+        roles,
+        updatedAt: Date.now()
+      }
     });
   } catch (e) {
     console.error('[BotSync] syncGuildMeta failed:', e.message);
