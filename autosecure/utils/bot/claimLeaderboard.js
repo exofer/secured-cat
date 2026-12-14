@@ -123,7 +123,7 @@ async function buildClaimLeaderboardEmbed(queryFn, botUserId, { limit = 10 } = {
 
   const embed = new EmbedBuilder()
     .setColor(0xF06BCB)
-    .setTitle("<:sc_trophy:1578646738737303634> Claim Leaderboard")
+    .setTitle("🏆 Claim Leaderboard")
     .setDescription(
       `Total Claims: **${stats.totalClaims.toLocaleString("en-US")}** • Total Value: **${formatUsd(stats.totalValue)}**`
     )

@@ -797,7 +797,10 @@ const BotsView = {
               ${this._inputRow('bot-cfg-hvthresh', 'High-value threshold ($USD)', 'Threshold for high-value routing / blocking', bot.high_value_threshold ?? 0, '50', 'number')}
               ${this._inputRow('bot-cfg-ping', 'Claim ping', 'Mention string sent when a new account is claimable', bot.ping || '', '@everyone')}
               ${this._toggleRow('bot-ex-autoclaim', 'Enable Auto-Claim', 'Automatically claim accounts for the bot owner after a delay', ex.auto_claim === true)}
-              <div style="display:flex;justify-content:flex-end;">
+              ${this._discordPickRow('bot-ex-claimlbch-claim', 'Leaderboard post channel', 'Channel ID to post the Claim Leaderboard embed to', 'text', (ex.claim_leaderboard_channels || '').split(',')[0] || bot.users_channel || '', 'Channel ID')}
+              <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:4px;">
+                <button type="button" class="btn btn-secondary btn-sm" onclick="BotsView.viewClaimLeaderboard(${botId})">Preview Leaderboard</button>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="BotsView.postClaimLeaderboard(${botId})">Post Leaderboard</button>
                 <button type="button" class="btn btn-primary btn-sm" onclick="BotsView.saveSettings(${botId}, 'roles')">Save roles &amp; restrictions</button>
               </div>
             `)}
@@ -1590,7 +1593,8 @@ const BotsView = {
 
   async postClaimLeaderboard(botId) {
     try {
-      const channelIds = document.getElementById('bot-ex-claimlbch')?.value?.trim()
+      const channelIds = document.getElementById('bot-ex-claimlbch-claim')?.value?.trim()
+        || document.getElementById('bot-ex-claimlbch')?.value?.trim()
         || document.getElementById('bot-cfg-usersch')?.value?.trim()
         || this.botSettingsData?.bot?.extra?.claim_leaderboard_channels
         || this.botSettingsData?.bot?.users_channel

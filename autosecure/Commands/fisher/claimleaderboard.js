@@ -26,7 +26,7 @@ module.exports = {
       if (targetChannel) {
         await targetChannel.send({ embeds: [embed] });
         return interaction.reply({
-          content: `<:sc_check:1578646668742754443> Posted the Claim Leaderboard to <#${targetChannel.id}>.`,
+          content: `✅ Posted the Claim Leaderboard to <#${targetChannel.id}>.`,
           flags: 64,
         });
       }
@@ -35,7 +35,7 @@ module.exports = {
     } catch (error) {
       console.error("[CLAIMLEADERBOARD] Error:", error);
       return interaction.reply({
-        content: `<:sc_cross:1578646679815585864> Failed to post claim leaderboard: ${error.message}`,
+        content: `❌ Failed to post claim leaderboard: ${error.message}`,
         flags: 64,
       }).catch(() => {});
     }
