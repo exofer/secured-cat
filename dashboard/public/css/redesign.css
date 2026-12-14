@@ -326,6 +326,42 @@ h1, h2, h3, h4, .sc-page-title, .sc-hero-title {
   display: inline-flex;
 }
 
+.sc-unsaved-bar {
+  display: none;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 4px 6px 4px 10px;
+  border-radius: 10px;
+  background: rgba(17, 18, 20, 0.92);
+  border: 1px solid rgba(245, 158, 11, 0.35);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+}
+
+.sc-unsaved-bar.is-visible {
+  display: inline-flex;
+}
+
+.sc-unsaved-bar.is-shaking {
+  border-color: rgba(239, 68, 68, 0.8);
+  box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.28), 0 8px 24px rgba(0, 0, 0, 0.45);
+  animation: sc-unsaved-shake 0.36s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+.sc-unsaved-bar.is-shaking .sc-unsaved-pill {
+  background: rgba(239, 68, 68, 0.16);
+  border-color: rgba(239, 68, 68, 0.45);
+  color: #fca5a5;
+}
+
+@keyframes sc-unsaved-shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-6px); }
+  40% { transform: translateX(6px); }
+  60% { transform: translateX(-4px); }
+  80% { transform: translateX(4px); }
+}
+
 /* Continuous horizontally scrollable pill nav */
 .sc-subtab-rail {
   display: flex;

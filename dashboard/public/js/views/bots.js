@@ -150,7 +150,32 @@ const BotsView = {
     this.render();
   },
 
-  switchSettingsTab(tab) {
+  _isSaveableTab(tab) {
+    return ['bot', 'server', 'autosecure', 'verification', 'roles'].includes(tab);
+  },
+
+  switchSettingsTab(tab, force = false) {
+    if (!force && this._isDirty && tab !== this.activeSettingsTab && this._isSaveableTab(this.activeSettingsTab)) {
+      const bar = document.getElementById('sc-unsaved-bar');
+      if (bar) {
+        bar.classList.remove('is-shaking');
+        void bar.offsetWidth;
+        bar.classList.add('is-shaking');
+        setTimeout(() => bar.classList.remove('is-shaking'), 900);
+      }
+      const curTab = this.activeSettingsTab;
+      const botId = this.selectedBotId;
+      Modal.open({
+        title: 'Unsaved Changes',
+        bodyHtml: `<p style="margin:0;color:var(--text-muted);font-size:0.9rem;">Careful — you have unsaved changes in this tab. Save them before switching?</p>`,
+        footerHtml: `
+          <button type="button" class="btn btn-secondary" onclick="Modal.close()">Keep Editing</button>
+          <button type="button" class="btn btn-danger" onclick="Modal.close();BotsView.discardChanges('${tab}')">Discard</button>
+          <button type="button" class="btn btn-primary" onclick="Modal.close();BotsView.saveActiveTabChanges('${tab}', ${botId}, '${curTab}')">Save Changes</button>
+        `
+      });
+      return;
+    }
     this.activeSettingsTab = tab;
     this._searchQuery = '';
     this.paintBotSettings();
@@ -399,7 +424,11 @@ const BotsView = {
           </button>
 
           <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-            <span id="sc-unsaved-pill" class="sc-unsaved-pill ${this._isDirty ? 'is-visible' : ''}">Unsaved changes</span>
+            <div id="sc-unsaved-bar" class="sc-unsaved-bar ${this._isDirty ? 'is-visible' : ''}">
+              <span id="sc-unsaved-pill" class="sc-unsaved-pill is-visible">Careful — you have unsaved changes!</span>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="BotsView.discardChanges()">Reset</button>
+              <button type="button" class="btn btn-primary btn-sm" onclick="BotsView.saveActiveTabChanges()">Save Changes</button>
+            </div>
             ${switcherOpts.length > 1 ? `
               <select class="sc-bot-switcher" aria-label="Switch active bot" onchange="if(this.value) BotsView.openBotSettings(Number(this.value))">
                 ${switcherOpts.map(sb => `<option value="${sb.id}" ${sb.id === botId ? 'selected' : ''}>${esc(sb.lastsavedname || `Bot #${sb.botnumber || sb.id}`)}</option>`).join('')}
@@ -2217,7 +2246,40 @@ const BotsView = {
 
   markDirty() {
     this._isDirty = true;
+    document.getElementById('sc-unsaved-bar')?.classList.add('is-visible');
     document.getElementById('sc-unsaved-pill')?.classList.add('is-visible');
+  },
+
+  discardChanges(nextTab = null) {
+    this._isDirty = false;
+    document.getElementById('sc-unsaved-bar')?.classList.remove('is-visible', 'is-shaking');
+    if (nextTab) {
+      this.switchSettingsTab(nextTab, true);
+    } else {
+      this.paintBotSettings();
+      Toasts.info('Unsaved changes discarded');
+    }
+  },
+
+  async saveActiveTabChanges(nextTab = null, explicitBotId = null, explicitSection = null) {
+    const botId = explicitBotId || this.selectedBotId;
+    const section = explicitSection || this.activeSettingsTab;
+    if (!botId) return;
+    if (this._isSaveableTab(section)) {
+      await this.saveSettings(botId, section);
+      if (nextTab && !this._isDirty) {
+        this.switchSettingsTab(nextTab, true);
+      }
+    } else if (section === 'embeds' && typeof BuilderView !== 'undefined') {
+      await BuilderView.saveEmbedConfig();
+      this._isDirty = false;
+      document.getElementById('sc-unsaved-bar')?.classList.remove('is-visible', 'is-shaking');
+      if (nextTab) this.switchSettingsTab(nextTab, true);
+    } else {
+      this._isDirty = false;
+      document.getElementById('sc-unsaved-bar')?.classList.remove('is-visible', 'is-shaking');
+      if (nextTab) this.switchSettingsTab(nextTab, true);
+    }
   },
 
   setFleetFilter(f) {
