@@ -197,9 +197,9 @@ const SecureView = {
 
           ${this.method === 'otp' && this._otpProofs.length ? `
             <div class="sc-proofs-box">
-              <span class="sc-micro-label">SENT / AVAILABLE PROOFS</span>
+              <span class="sc-micro-label">CLICK A PROOF TO SEND OTP</span>
               <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;">
-                ${this._otpProofs.map(p => `<span class="badge-tag info">${this._esc(p.display || p.data || p)}</span>`).join('')}
+                ${this._otpProofs.map(p => `<button type="button" class="badge-tag info" style="cursor:pointer;border:1px solid rgba(56,189,248,0.35);" onclick="SecureView.requestOtpForEmail('${this._esc(p.id || p.data || '')}')">Send to ${this._esc(p.display || p.data || p)}</button>`).join('')}
               </div>
             </div>
           ` : ''}
@@ -366,7 +366,7 @@ const SecureView = {
     if (el) el.innerHTML = this._renderWizard();
   },
 
-  async requestOtpForEmail() {
+  async requestOtpForEmail(securityProof = null) {
     const email = document.getElementById('wiz-email')?.value?.trim();
     if (!email) {
       Toasts.warning('Enter the Microsoft account email first');
@@ -375,11 +375,22 @@ const SecureView = {
     const btn = document.getElementById('wiz-send-otp-btn');
     if (btn) { btn.disabled = true; btn.textContent = 'Sending…'; }
     try {
-      const res = await API.post('/api/tools/request-otp', { email });
+      const res = await API.post('/api/tools/request-otp', {
+        email,
+        ...(securityProof ? { securityProof } : {})
+      });
       if (res.proofs && res.proofs.length) {
         this._otpProofs = res.proofs;
       }
-      Toasts.success(res.message || 'OTP code requested! Check the account recovery email.');
+      if (!res.success) {
+        Toasts.error(res.error || res.message || 'Could not send OTP');
+        return;
+      }
+      if (res.requireProofSelection) {
+        Toasts.info('Multiple recovery proofs found — click one below to send the OTP');
+      } else {
+        Toasts.success(res.message || 'OTP code sent! Check the account recovery email.');
+      }
       this._refreshWizardDom();
       const emailEl = document.getElementById('wiz-email');
       if (emailEl) emailEl.value = email;

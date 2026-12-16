@@ -293,21 +293,31 @@ async function requestOTPCode(email, securityProof) {
       return { success: false, error: 'No OTP security proofs found for this email address or OTP is disabled.' };
     }
 
-    if (!securityProof) {
-      return {
-        success: true,
-        requireProofSelection: true,
-        proofs: proofs.map((p, index) => ({
-          index,
-          id: p.data,
-          display: p.display || p.data,
-          type: p.type || 'Email/Phone'
-        }))
-      };
+    const mappedProofs = proofs.map((p, index) => ({
+      index,
+      id: p.data,
+      display: p.display || p.data,
+      type: p.type || 'Email/Phone'
+    }));
+
+    let targetProof = securityProof;
+    if (!targetProof) {
+      if (proofs.length > 1) {
+        return {
+          success: true,
+          requireProofSelection: true,
+          proofs: mappedProofs
+        };
+      }
+      targetProof = proofs[0].data;
     }
 
-    const sent = await sendotp(email, securityProof);
-    return { success: sent, message: sent ? 'OTP code requested successfully!' : 'Failed to send OTP code.' };
+    const sent = await sendotp(email, targetProof);
+    return {
+      success: sent,
+      proofs: mappedProofs,
+      message: sent ? `OTP code sent to ${proofs.find(p => p.data === targetProof)?.display || 'recovery email'}!` : 'Failed to send OTP code.'
+    };
   } catch (err) {
     return { success: false, error: err.message };
   }

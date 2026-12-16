@@ -141,6 +141,7 @@ router.post('/request-otp', async (req, res) => {
     if (!email) return res.status(400).json({ success: false, error: 'Email required' });
 
     const result = await requestOTPCode(email.trim(), securityProof);
+    if (!result.success) return res.status(400).json(result);
     res.json(result);
   } catch (error) {
     res.status(500).json({ success: false, error: error.message });
