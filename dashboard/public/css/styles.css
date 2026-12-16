@@ -4447,7 +4447,10 @@ body.auth-locked .sc-sidebar {
   body:not(.mobile-sidebar-open) .sc-sidebar .sc-cmdk-trigger,
   body:not(.mobile-sidebar-open) .sc-sidebar .sc-profile-pill {
     justify-content: center;
-    padding: 10px 6px;
+    padding: 0 6px;
+    height: 40px;
+    min-height: 40px;
+    box-sizing: border-box;
   }
 
   body:not(.mobile-sidebar-open) .sc-sidebar .sc-user-card {
@@ -4493,7 +4496,10 @@ body.auth-locked .sc-sidebar {
   body.mobile-sidebar-open .sc-sidebar .sc-nav-link,
   body.mobile-sidebar-open .sc-sidebar .sc-help-center-btn {
     justify-content: flex-start;
-    padding: 9px 12px;
+    padding: 0 12px;
+    height: 40px;
+    min-height: 40px;
+    box-sizing: border-box;
   }
 
   body.mobile-sidebar-open .sc-sidebar .sc-user-card {
