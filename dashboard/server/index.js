@@ -103,6 +103,15 @@ app.use('/api/license', require('./routes/license'));
 app.use('/api/admin', require('./routes/admin'));
 app.use('/api/events', require('./routes/events'));
 
+// Public redirect to configured secured.cat Discord server
+app.get('/discord', (req, res) => {
+  const cfg = getConfig() || {};
+  const discordUrl = (cfg.discordServer && cfg.discordServer !== 'https://discord.gg/')
+    ? cfg.discordServer
+    : (cfg.shoplink || cfg.discordServer || 'https://discord.gg/');
+  res.redirect(discordUrl);
+});
+
 // Fallback to SPA index.html
 app.use((req, res) => {
   res.sendFile(path.join(publicDir, 'index.html'));
