@@ -55,32 +55,20 @@
       </div>
 
       <nav class="sc-sidebar-nav" aria-label="Dashboard sections">
-        <button type="button" class="sc-nav-link nav-item active" data-view="overview" aria-current="page" onclick="App.navigate('overview')" data-tooltip="Overview">
+        <button type="button" class="sc-nav-link nav-item active" data-view="overview" aria-current="page" onclick="App.navigate('overview')" data-tooltip="Dashboard">
           <svg class="sc-ic" width="17" height="17" aria-hidden="true"><use href="/assets/icons/sprite.svg#overview"/></svg>
-          <span class="sc-nav-text">Overview</span>
+          <span class="sc-nav-text">Dashboard</span>
         </button>
 
-        <div class="sc-nav-section">
-          <button type="button" class="sc-nav-link nav-item" data-view="accounts" onclick="App.navigate('accounts')" data-tooltip="Accounts">
-            <svg class="sc-ic" width="17" height="17" aria-hidden="true"><use href="/assets/icons/sprite.svg#accounts"/></svg>
-            <span class="sc-nav-text">Accounts</span>
-          </button>
-          <div class="sc-nav-sublist">
-            <button type="button" class="sc-nav-sublink" data-subview="accounts" onclick="App.navigate('accounts')">All Accounts</button>
-            <button type="button" class="sc-nav-sublink" data-subview="secure" onclick="App.navigate('secure')">Secure Studio</button>
-          </div>
-        </div>
+        <button type="button" class="sc-nav-link nav-item" data-view="accounts" onclick="App.navigate('accounts')" data-tooltip="Accounts">
+          <svg class="sc-ic" width="17" height="17" aria-hidden="true"><use href="/assets/icons/sprite.svg#accounts"/></svg>
+          <span class="sc-nav-text">Accounts</span>
+        </button>
 
-        <div class="sc-nav-section">
-          <button type="button" class="sc-nav-link nav-item" data-view="tools" onclick="App.navigate('tools')" data-tooltip="Tools">
-            <svg class="sc-ic" width="17" height="17" aria-hidden="true"><use href="/assets/icons/sprite.svg#tools"/></svg>
-            <span class="sc-nav-text">Tools</span>
-          </button>
-          <div class="sc-nav-sublist">
-            <button type="button" class="sc-nav-sublink" data-subview="tools" onclick="App.navigate('tools')">MC &amp; Hypixel</button>
-            <button type="button" class="sc-nav-sublink" data-subview="proxies" onclick="App.navigate('proxies')">Proxies</button>
-          </div>
-        </div>
+        <button type="button" class="sc-nav-link nav-item" data-view="secure" onclick="App.navigate('secure')" data-tooltip="Secure">
+          <svg class="sc-ic" width="17" height="17" aria-hidden="true"><use href="/assets/icons/sprite.svg#lock"/></svg>
+          <span class="sc-nav-text">Secure</span>
+        </button>
 
         <button type="button" class="sc-nav-link nav-item" data-view="emails" onclick="App.navigate('emails')" data-tooltip="Mails">
           <svg class="sc-ic" width="17" height="17" aria-hidden="true"><use href="/assets/icons/sprite.svg#mails"/></svg>
@@ -88,53 +76,36 @@
           <span class="sc-nav-badge" id="nav-mails-badge" style="display:none;">0</span>
         </button>
 
-        <button type="button" class="sc-nav-link nav-item" data-view="leaderboard" onclick="App.navigate('leaderboard')" data-tooltip="Leaderboard">
-          <svg class="sc-ic" width="17" height="17" aria-hidden="true"><use href="/assets/icons/sprite.svg#leaderboard"/></svg>
-          <span class="sc-nav-text">Leaderboard</span>
-        </button>
-
         <button type="button" class="sc-nav-link nav-item" data-view="bots" onclick="App.navigate('bots')" data-tooltip="Bots">
           <svg class="sc-ic" width="17" height="17" aria-hidden="true"><use href="/assets/icons/sprite.svg#bot-slot"/></svg>
           <span class="sc-nav-text">Bots</span>
         </button>
 
-        <div class="sc-nav-section">
-          <button type="button" class="sc-nav-link nav-item" data-view="license" onclick="App.navigate('license')" data-tooltip="Purchase">
-            <svg class="sc-ic" width="17" height="17" aria-hidden="true"><use href="/assets/icons/sprite.svg#purchase"/></svg>
-            <span class="sc-nav-text">Purchase</span>
-          </button>
-          <div class="sc-nav-sublist">
-            <button type="button" class="sc-nav-sublink" data-subview="license" onclick="App.navigate('license')">Plans &amp; Licences</button>
-            <button type="button" class="sc-nav-sublink" data-subview="api-docs" onclick="App.navigate('api-docs')">Public API Docs</button>
-          </div>
-        </div>
-
-        <div class="sc-nav-section">
-          <button type="button" class="sc-nav-link nav-item" data-view="settings" onclick="App.navigate('settings')" data-tooltip="Settings">
-            <svg class="sc-ic" width="17" height="17" aria-hidden="true"><use href="/assets/icons/sprite.svg#settings"/></svg>
-            <span class="sc-nav-text">Settings</span>
-          </button>
-          <div class="sc-nav-sublist">
-            <button type="button" class="sc-nav-sublink" onclick="App.navigate('settings', { tab: 'account' })">Account &amp; Discord</button>
-            <button type="button" class="sc-nav-sublink" onclick="App.navigate('settings', { tab: 'sessions' })">Sessions</button>
-            <button type="button" class="sc-nav-sublink" onclick="App.navigate('settings', { tab: 'appearance' })">Appearance</button>
-            <button type="button" class="sc-nav-sublink" id="nav-item-admin" style="display:none;" data-subview="admin" onclick="App.navigate('admin')">Admin Panel</button>
-          </div>
-        </div>
+        <button type="button" class="sc-nav-link nav-item" data-view="license" onclick="App.navigate('license')" data-tooltip="Purchase">
+          <svg class="sc-ic" width="17" height="17" aria-hidden="true"><use href="/assets/icons/sprite.svg#purchase"/></svg>
+          <span class="sc-nav-text">Purchase</span>
+        </button>
       </nav>
 
       <div class="sc-sidebar-footer">
         <div class="sc-sidebar-divider" role="separator"></div>
-        <button type="button" class="sc-profile-pill" onclick="App.navigate('settings')" aria-label="Account profile and settings">
+        <button type="button" class="sc-help-center-btn nav-item" data-view="help" onclick="App.navigate('help')" data-tooltip="Help Center" aria-label="Open Help Center">
+          <svg class="sc-ic" width="16" height="16" aria-hidden="true"><use href="/assets/icons/sprite.svg#book"/></svg>
+          <span class="sc-nav-text">Help Center</span>
+        </button>
+        <div class="sc-user-card">
           <span class="sc-avatar-wrap">
             <span class="sc-avatar-circle" id="rail-avatar-initials">U</span>
             <span class="sc-avatar-online" aria-hidden="true"></span>
           </span>
           <span class="sc-profile-meta">
             <span class="sc-profile-name" id="sidebar-user-id">User</span>
-            <span class="sc-profile-role" id="sidebar-user-role">Dashboard</span>
+            <span class="sc-profile-license" id="sidebar-user-license">No license</span>
           </span>
-        </button>
+          <button type="button" class="sc-user-settings-btn" onclick="App.navigate('settings')" aria-label="Settings" title="Settings">
+            <svg class="sc-ic" width="16" height="16" aria-hidden="true"><use href="/assets/icons/sprite.svg#settings"/></svg>
+          </button>
+        </div>
       </div>
     </aside>
     <div id="sc-mobile-sidebar-backdrop" class="sc-mobile-sidebar-backdrop" onclick="App.closeMobileSidebar()" aria-hidden="true"></div>
@@ -155,25 +126,16 @@
 
       <nav id="mobile-nav-drawer" class="sc-mobile-drawer" aria-label="Mobile navigation" hidden>
         <button type="button" class="sc-mobile-nav-item nav-item active" data-view="overview" aria-current="page" onclick="App.navigate('overview')">
-          <svg class="sc-ic" width="16" height="16" aria-hidden="true"><use href="/assets/icons/sprite.svg#overview"/></svg> Overview
+          <svg class="sc-ic" width="16" height="16" aria-hidden="true"><use href="/assets/icons/sprite.svg#overview"/></svg> Dashboard
         </button>
-        <button type="button" class="sc-mobile-nav-item nav-item" data-view="accounts" data-subview="accounts" onclick="App.navigate('accounts')">
+        <button type="button" class="sc-mobile-nav-item nav-item" data-view="accounts" onclick="App.navigate('accounts')">
           <svg class="sc-ic" width="16" height="16" aria-hidden="true"><use href="/assets/icons/sprite.svg#accounts"/></svg> Accounts
         </button>
-        <button type="button" class="sc-mobile-nav-item nav-item" data-view="secure" data-subview="secure" onclick="App.navigate('secure')">
-          <svg class="sc-ic" width="16" height="16" aria-hidden="true"><use href="/assets/icons/sprite.svg#lock"/></svg> Secure Studio
-        </button>
-        <button type="button" class="sc-mobile-nav-item nav-item" data-view="tools" data-subview="tools" onclick="App.navigate('tools')">
-          <svg class="sc-ic" width="16" height="16" aria-hidden="true"><use href="/assets/icons/sprite.svg#tools"/></svg> Tools
-        </button>
-        <button type="button" class="sc-mobile-nav-item nav-item" data-view="proxies" data-subview="proxies" onclick="App.navigate('proxies')">
-          <svg class="sc-ic" width="16" height="16" aria-hidden="true"><use href="/assets/icons/sprite.svg#server"/></svg> Proxies
+        <button type="button" class="sc-mobile-nav-item nav-item" data-view="secure" onclick="App.navigate('secure')">
+          <svg class="sc-ic" width="16" height="16" aria-hidden="true"><use href="/assets/icons/sprite.svg#lock"/></svg> Secure
         </button>
         <button type="button" class="sc-mobile-nav-item nav-item" data-view="emails" onclick="App.navigate('emails')">
           <svg class="sc-ic" width="16" height="16" aria-hidden="true"><use href="/assets/icons/sprite.svg#mails"/></svg> Mails
-        </button>
-        <button type="button" class="sc-mobile-nav-item nav-item" data-view="leaderboard" onclick="App.navigate('leaderboard')">
-          <svg class="sc-ic" width="16" height="16" aria-hidden="true"><use href="/assets/icons/sprite.svg#leaderboard"/></svg> Leaderboard
         </button>
         <button type="button" class="sc-mobile-nav-item nav-item" data-view="bots" onclick="App.navigate('bots')">
           <svg class="sc-ic" width="16" height="16" aria-hidden="true"><use href="/assets/icons/sprite.svg#bot-slot"/></svg> Bots
@@ -181,34 +143,13 @@
         <button type="button" class="sc-mobile-nav-item nav-item" data-view="license" onclick="App.navigate('license')">
           <svg class="sc-ic" width="16" height="16" aria-hidden="true"><use href="/assets/icons/sprite.svg#purchase"/></svg> Purchase
         </button>
-        <button type="button" class="sc-mobile-nav-item nav-item" data-view="api-docs" onclick="App.navigate('api-docs')">
-          <svg class="sc-ic" width="16" height="16" aria-hidden="true"><use href="/assets/icons/sprite.svg#code-file"/></svg> API Docs
+        <button type="button" class="sc-mobile-nav-item nav-item" data-view="help" onclick="App.navigate('help')">
+          <svg class="sc-ic" width="16" height="16" aria-hidden="true"><use href="/assets/icons/sprite.svg#book"/></svg> Help Center
         </button>
         <button type="button" class="sc-mobile-nav-item nav-item" data-view="settings" onclick="App.navigate('settings')">
           <svg class="sc-ic" width="16" height="16" aria-hidden="true"><use href="/assets/icons/sprite.svg#settings"/></svg> Settings
         </button>
-        <button type="button" class="sc-mobile-nav-item nav-item" id="mobile-nav-item-admin" style="display:none;" data-view="admin" onclick="App.navigate('admin')">
-          <svg class="sc-ic" width="16" height="16" aria-hidden="true"><use href="/assets/icons/sprite.svg#crown"/></svg> Admin
-        </button>
       </nav>
-
-      <!-- Desktop Editorial Status Topbar -->
-      <header class="sc-desktop-topbar" id="sc-desktop-topbar">
-        <div class="sc-topbar-crumb">
-          <span class="sc-topbar-brand">secured.cat</span>
-          <span class="sc-topbar-sep" aria-hidden="true">/</span>
-          <span class="sc-topbar-current" id="page-title-text">Dashboard Overview</span>
-        </div>
-        <div class="sc-topbar-actions">
-          <span class="sc-sse-pill" id="sc-sse-pill" title="Real-time server event stream">
-            <span class="sc-sse-dot" aria-hidden="true"></span>
-            <span id="sc-sse-label">Connecting</span>
-          </span>
-          <button type="button" class="sc-topbar-lic-btn" onclick="App.navigate('license')">
-            <span id="topbar-licence-label">Licence</span>
-          </button>
-        </div>
-      </header>
 
       <!-- Dynamic View Container -->
       <div class="content-area" id="view-content">
@@ -256,6 +197,7 @@
   <script src="/js/views/admin.js"></script>
   <script src="/js/views/guide.js"></script>
   <script src="/js/views/api-docs.js"></script>
+  <script src="/js/views/help-center.js"></script>
   <script src="/js/views/settings.js"></script>
   <script src="/js/views/leaderboard.js"></script>
 

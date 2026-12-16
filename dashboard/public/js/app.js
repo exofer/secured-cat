@@ -3,15 +3,16 @@ const App = {
   currentView: 'overview',
   currentUser: null,
   views: {
-    overview: { name: 'Overview', icon: 'grid', title: 'Dashboard Overview' },
+    overview: { name: 'Dashboard', icon: 'grid', title: 'Dashboard' },
     accounts: { name: 'Accounts', icon: 'users', title: 'Account Management' },
-    secure: { name: 'Securing', icon: 'lock', title: 'Securing Studio' },
-    emails: { name: 'Webmail', icon: 'inbox', title: 'Webmail Center' },
+    secure: { name: 'Secure', icon: 'lock', title: 'Securing Studio' },
+    emails: { name: 'Mails', icon: 'inbox', title: 'Webmail Center' },
     tools: { name: 'Tools', icon: 'designtools', title: 'Minecraft & Security Tools' },
-    bots: { name: 'Bot Fleet', icon: 'gamepad', title: 'Bot Fleet Manager' },
+    bots: { name: 'Bots', icon: 'gamepad', title: 'Bot Fleet Manager' },
     builder: { name: 'Designer', icon: 'magic-star', title: 'Discord UI Designer' },
     proxies: { name: 'Proxies', icon: 'server', title: 'Proxy Manager' },
     license: { name: 'Purchase', icon: 'ticket-alt', title: 'Purchase & Licence' },
+    help: { name: 'Help Center', icon: 'book', title: 'Help Center' },
     'api-docs': { name: 'API Docs', icon: 'code-file', title: 'Public API v1 Documentation' },
     admin: { name: 'Admin', icon: 'shield-lock', title: 'Owner Control Center' },
     guide: { name: 'Guide', icon: 'book', title: 'Documentation & Setup' },
@@ -176,6 +177,11 @@ const App = {
       this.navigate('settings', { tab }, false);
       return;
     }
+    if (raw.startsWith('help/')) {
+      const tab = decodeURIComponent(raw.slice('help/'.length));
+      this.navigate('help', { tab }, false);
+      return;
+    }
     const viewKey = raw || 'overview';
     this.navigate(viewKey, {}, false);
   },
@@ -196,6 +202,8 @@ const App = {
         nextHash = `builder/${encodeURIComponent(params.tab)}`;
       } else if (viewKey === 'settings' && params.tab) {
         nextHash = `settings/${encodeURIComponent(params.tab)}`;
+      } else if (viewKey === 'help' && params.tab === 'api-docs') {
+        nextHash = 'help/api-docs';
       }
       if (window.location.hash !== `#${nextHash}`) {
         this._suppressHashChange = true;
@@ -205,12 +213,9 @@ const App = {
 
     const parentMap = {
       account: 'accounts',
-      secure: 'accounts',
-      proxies: 'tools',
-      guide: 'tools',
-      'api-docs': 'license',
-      bots: 'builder',
-      admin: 'settings'
+      guide: 'help',
+      'api-docs': 'help',
+      builder: 'bots'
     };
     const navActiveKey = parentMap[viewKey] || viewKey;
 
@@ -303,11 +308,14 @@ const App = {
         case 'admin':
           await AdminView.render();
           break;
+        case 'help':
+          HelpCenterView.render(params?.tab || 'guide');
+          break;
         case 'guide':
-          GuideView.render();
+          HelpCenterView.render('guide');
           break;
         case 'api-docs':
-          ApiDocsView.render();
+          HelpCenterView.render('api-docs');
           break;
         case 'leaderboard':
           await this.renderLeaderboardPlaceholder();
@@ -454,6 +462,21 @@ const App = {
     Toasts.info('Signed out.');
   },
 
+  _formatLicenseDuration(user) {
+    const lic = user?.license;
+    if (!lic || !lic.active) return 'No license';
+    if (!lic.expiry) return 'Active license';
+    const msLeft = Number(lic.expiry) - Date.now();
+    if (!Number.isFinite(msLeft) || msLeft <= 0) return 'No license';
+    const dayMs = 24 * 60 * 60 * 1000;
+    if (msLeft >= dayMs) {
+      const days = Math.ceil(msLeft / dayMs);
+      return `${days} Day${days === 1 ? '' : 's'} left`;
+    }
+    const hours = Math.max(1, Math.ceil(msLeft / (60 * 60 * 1000)));
+    return `${hours} Hour${hours === 1 ? '' : 's'} left`;
+  },
+
   updateUserBadge(user) {
     this.currentUser = user;
     const avatarEl = document.getElementById('rail-avatar-initials');
@@ -467,35 +490,15 @@ const App = {
       }
     }
 
-    const topLicEl = document.getElementById('topbar-licence-label');
-    if (topLicEl) {
-      if (user?.isAdmin) topLicEl.textContent = 'Owner Access';
-      else if (user?.license?.active) topLicEl.textContent = user.license.isTrial ? 'Trial Active' : 'Active Licence';
-      else topLicEl.textContent = 'Get Licence';
-    }
-
     const idEl = document.getElementById('sidebar-user-id');
-    const roleEl = document.getElementById('sidebar-user-role');
-    const adminNav = document.getElementById('nav-item-admin');
-    const mobileAdminNav = document.getElementById('mobile-nav-item-admin');
+    const licEl = document.getElementById('sidebar-user-license');
 
     if (idEl) {
-      idEl.textContent = user ? (user.username || user.id) : '';
+      idEl.textContent = user ? (user.username || user.discordUsername || user.id || 'User') : 'User';
     }
-
-    const isAdmin = Boolean(user ? user.isAdmin : API.isAdmin);
-    if (roleEl) {
-      roleEl.innerHTML = isAdmin
-        ? '<svg class="sc-ic" width="13" height="13" aria-hidden="true"><use href="/assets/icons/sprite.svg#crown"/></svg> Owner / Admin'
-        : '<svg class="sc-ic" width="13" height="13" aria-hidden="true"><use href="/assets/icons/sprite.svg#user"/></svg> Standard License';
-      roleEl.style.color = isAdmin ? '#fbbf24' : '#10b981';
-    }
-
-    if (adminNav) {
-      adminNav.style.display = isAdmin ? 'flex' : 'none';
-    }
-    if (mobileAdminNav) {
-      mobileAdminNav.style.display = isAdmin ? 'flex' : 'none';
+    if (licEl) {
+      licEl.textContent = this._formatLicenseDuration(user);
+      licEl.classList.toggle('is-active', Boolean(user?.license?.active));
     }
   },
 

@@ -182,7 +182,12 @@ const GuideView = {
   },
 
   render() {
-    const container = document.getElementById('view-content');
+    const container = document.getElementById('sc-help-pane') || document.getElementById('view-content');
+    if (!container) return;
+    this.renderInto(container);
+  },
+
+  renderInto(container) {
     if (!container) return;
 
     const cats = [

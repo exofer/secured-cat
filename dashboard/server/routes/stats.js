@@ -84,15 +84,40 @@ router.get('/overview', async (req, res) => {
       quarantineCount = qRow?.count || 0;
     } catch (e) {}
 
-    // Recent 6 accounts
+    // Recent 5 successfully secured accounts (newest first)
     let recentAccounts = [];
     try {
-      recentAccounts = query(
+      const rawRecent = query(
         isAdmin
-          ? 'SELECT uid, user_id, username, ownsmc, capes, email, time FROM accounts ORDER BY id DESC LIMIT 6'
-          : 'SELECT DISTINCT a.uid, a.user_id, a.username, a.ownsmc, a.capes, a.email, a.time FROM accounts a INNER JOIN accountsbyuser u ON a.uid = u.uid WHERE u.user_id = ? AND a.user_id = ? ORDER BY a.id DESC LIMIT 6',
+          ? "SELECT * FROM accounts WHERE (ownsmc IS NULL OR ownsmc NOT LIKE '%Failed%') ORDER BY COALESCE(CAST(time AS INTEGER), 0) DESC, id DESC LIMIT 5"
+          : "SELECT DISTINCT a.* FROM accounts a INNER JOIN accountsbyuser u ON a.uid = u.uid WHERE u.user_id = ? AND a.user_id = ? AND (a.ownsmc IS NULL OR a.ownsmc NOT LIKE '%Failed%') ORDER BY COALESCE(CAST(a.time AS INTEGER), 0) DESC, a.id DESC LIMIT 5",
         userPairParams
       );
+      recentAccounts = rawRecent.map((a) => {
+        let parsedStats = null;
+        if (a.stats_id) {
+          try {
+            const sr = get('SELECT stats FROM stats WHERE id = ?', [a.stats_id]);
+            if (sr?.stats) parsedStats = JSON.parse(sr.stats);
+          } catch (_) {}
+        }
+        let capesList = [];
+        try {
+          if (a.capes && a.capes.startsWith('[')) capesList = JSON.parse(a.capes);
+          else if (a.capes && a.capes !== 'None') capesList = a.capes.split(',').map(s => s.trim()).filter(Boolean);
+        } catch (_) {}
+        const valueInfo = calculateAccountValueFromRecord({ ...a, capes: capesList }, parsedStats);
+        return {
+          uid: a.uid,
+          user_id: a.user_id,
+          username: a.username,
+          ownsmc: a.ownsmc,
+          capes: a.capes,
+          email: a.email,
+          time: a.time,
+          estimatedValue: valueInfo?.totalUsd || 0
+        };
+      });
     } catch (e) {}
 
     // Leaderboard top 8
@@ -124,8 +149,8 @@ router.get('/overview', async (req, res) => {
     try {
       const timeRows = query(
         isAdmin
-          ? 'SELECT uid, username, ownsmc, time FROM accounts WHERE time IS NOT NULL'
-          : 'SELECT DISTINCT a.uid, a.username, a.ownsmc, a.time FROM accounts a INNER JOIN accountsbyuser u ON a.uid = u.uid WHERE u.user_id = ? AND a.user_id = ? AND a.time IS NOT NULL',
+          ? "SELECT * FROM accounts WHERE (ownsmc IS NULL OR ownsmc NOT LIKE '%Failed%')"
+          : "SELECT DISTINCT a.* FROM accounts a INNER JOIN accountsbyuser u ON a.uid = u.uid WHERE u.user_id = ? AND a.user_id = ? AND (a.ownsmc IS NULL OR a.ownsmc NOT LIKE '%Failed%')",
         userPairParams
       );
 
@@ -138,7 +163,34 @@ router.get('/overview', async (req, res) => {
         count: 0
       }));
 
+      let highestVal = -1;
       for (const r of timeRows) {
+        let parsedStats = null;
+        if (r.stats_id) {
+          try {
+            const sr = get('SELECT stats FROM stats WHERE id = ?', [r.stats_id]);
+            if (sr?.stats) parsedStats = JSON.parse(sr.stats);
+          } catch (_) {}
+        }
+        let capesList = [];
+        try {
+          if (r.capes && r.capes.startsWith('[')) capesList = JSON.parse(r.capes);
+          else if (r.capes && r.capes !== 'None') capesList = r.capes.split(',').map(s => s.trim()).filter(Boolean);
+        } catch (_) {}
+        const valueInfo = calculateAccountValueFromRecord({ ...r, capes: capesList }, parsedStats);
+        const estVal = Number(valueInfo?.totalUsd) || 0;
+        if (estVal > highestVal) {
+          highestVal = estVal;
+          topAccount = {
+            uid: r.uid,
+            username: r.username,
+            ownsmc: r.ownsmc,
+            email: r.email,
+            time: r.time,
+            estimatedValue: estVal
+          };
+        }
+
         let t = Number(r.time);
         if (!Number.isFinite(t) || t <= 0) continue;
         if (t > 1e12) t = Math.floor(t / 1000);
@@ -162,10 +214,6 @@ router.get('/overview', async (req, res) => {
 
       const bestMonthEntry = Object.entries(monthCounts).sort((a, b) => b[1] - a[1])[0];
       if (bestMonthEntry) bestMonth = { month: bestMonthEntry[0], count: bestMonthEntry[1] };
-
-      if (recentAccounts.length) {
-        topAccount = recentAccounts[0];
-      }
     } catch (e) {}
 
     // System info

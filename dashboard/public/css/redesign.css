@@ -644,3 +644,441 @@ h1, h2, h3, h4, .sc-page-title, .sc-hero-title {
     grid-template-columns: 1fr;
   }
 }
+
+/* ============================================================
+   Sidebar Bottom-Left Profile & Help Center Trigger
+   ============================================================ */
+.sc-help-center-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.84rem;
+  font-weight: 500;
+  cursor: pointer;
+  text-align: left;
+  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease, transform 100ms ease;
+}
+
+.sc-help-center-btn:hover {
+  color: var(--text-main);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.sc-help-center-btn.active {
+  color: var(--primary-blush, #f8b4e3);
+  background: var(--primary-soft);
+  border-color: var(--primary-border);
+}
+
+.sc-help-center-btn:active {
+  transform: scale(0.98);
+}
+
+.sc-user-card {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 10px;
+  border-radius: 12px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-card);
+}
+
+.sc-user-card .sc-profile-meta {
+  flex: 1;
+  min-width: 0;
+}
+
+.sc-profile-license {
+  font-size: 0.72rem;
+  color: var(--text-dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
+}
+
+.sc-profile-license.is-active {
+  color: #34d399;
+}
+
+.sc-user-settings-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease, transform 100ms ease;
+}
+
+.sc-user-settings-btn:hover {
+  color: var(--text-main);
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+.sc-user-settings-btn:active {
+  transform: scale(0.94);
+}
+
+.sc-sidebar.collapsed .sc-help-center-btn {
+  justify-content: center;
+  padding: 9px;
+}
+
+.sc-sidebar.collapsed .sc-user-card {
+  flex-direction: column;
+  padding: 8px 6px;
+  gap: 8px;
+}
+
+/* ============================================================
+   Dashboard Overview Redesign
+   ============================================================ */
+.sc-dash-page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding-top: 8px;
+}
+
+.sc-dash-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.sc-dash-greeting {
+  margin: 0;
+  font-size: clamp(1.45rem, 2.4vw, 1.85rem);
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  color: var(--text-main);
+  line-height: 1.2;
+}
+
+/* Three Separate Summary Statistic Cards inside Unified Container */
+.sc-stat-trio {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(20, 17, 27, 0.72);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.28);
+  overflow: hidden;
+}
+
+.sc-stat-trio-card {
+  padding: 22px 24px;
+  border-right: 1px solid rgba(255, 255, 255, 0.07);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  transition: background-color 140ms ease;
+}
+
+.sc-stat-trio-card:last-child {
+  border-right: none;
+}
+
+.sc-stat-trio-card.is-clickable {
+  cursor: pointer;
+}
+
+.sc-stat-trio-card.is-clickable:hover {
+  background: rgba(255, 255, 255, 0.025);
+}
+
+.sc-stat-trio-card.is-clickable:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+}
+
+.sc-stat-trio-label {
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-dim);
+}
+
+.sc-stat-trio-value {
+  font-size: 1.55rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--text-main);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sc-stat-trio-value.is-empty {
+  font-size: 1.05rem;
+  font-weight: 500;
+  color: var(--text-dim);
+}
+
+.sc-stat-trio-sub {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 720px) {
+  .sc-stat-trio {
+    grid-template-columns: 1fr;
+  }
+  .sc-stat-trio-card {
+    border-right: none;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+    padding: 18px 20px;
+  }
+  .sc-stat-trio-card:last-child {
+    border-bottom: none;
+  }
+}
+
+/* Recently Secured Accounts */
+.sc-recent-secured {
+  padding: 20px 22px;
+}
+
+.sc-recent-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+
+.sc-recent-viewall {
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 8px;
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  font-weight: 500;
+  padding: 5px 11px;
+  cursor: pointer;
+  transition: color 140ms ease, border-color 140ms ease, background-color 140ms ease;
+}
+
+.sc-recent-viewall:hover {
+  color: var(--text-main);
+  border-color: var(--primary-border);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.sc-recent-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sc-recent-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 13px;
+  border-radius: 11px;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  background: rgba(255, 255, 255, 0.015);
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 140ms ease, background-color 140ms ease, transform 100ms ease;
+}
+
+.sc-recent-row:hover {
+  border-color: var(--primary-border);
+  background: rgba(255, 255, 255, 0.035);
+}
+
+.sc-recent-row:active {
+  transform: scale(0.992);
+}
+
+.sc-recent-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.sc-recent-avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  flex-shrink: 0;
+  color: var(--text-muted);
+}
+
+.sc-recent-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.sc-recent-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.sc-recent-name {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text-main);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sc-recent-sub {
+  font-size: 0.76rem;
+  color: var(--text-dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sc-recent-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.sc-recent-time {
+  font-size: 0.76rem;
+  color: var(--text-dim);
+  font-variant-numeric: tabular-nums;
+}
+
+.sc-recent-empty {
+  padding: 28px 16px;
+  text-align: center;
+}
+
+@media (max-width: 560px) {
+  .sc-recent-right {
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 4px;
+  }
+}
+
+/* ============================================================
+   Help Center Layout
+   ============================================================ */
+.sc-help-shell {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.sc-help-nav {
+  position: sticky;
+  top: 20px;
+  padding: 14px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(20, 17, 27, 0.72);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sc-help-nav-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-dim);
+}
+
+.sc-help-nav-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.sc-help-nav-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 11px;
+  border-radius: 9px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.86rem;
+  font-weight: 500;
+  cursor: pointer;
+  text-align: left;
+  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+
+.sc-help-nav-item:hover {
+  color: var(--text-main);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.sc-help-nav-item.is-active {
+  color: var(--primary-blush, #f8b4e3);
+  background: var(--primary-soft);
+  border-color: var(--primary-border);
+}
+
+.sc-help-content {
+  min-width: 0;
+}
+
+@media (max-width: 900px) {
+  .sc-help-shell {
+    grid-template-columns: 1fr;
+  }
+  .sc-help-nav {
+    position: static;
+  }
+  .sc-help-nav-list {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+  .sc-help-nav-item {
+    width: auto;
+  }
+}
+
