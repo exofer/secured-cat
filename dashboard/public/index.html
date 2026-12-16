@@ -89,6 +89,11 @@
 
       <div class="sc-sidebar-footer">
         <div class="sc-sidebar-divider" role="separator"></div>
+        <button type="button" class="sc-help-center-btn" onclick="Toasts.toggleDrawer()" data-tooltip="Notifications" aria-label="Open notifications">
+          <svg class="sc-ic" width="16" height="16" aria-hidden="true"><use href="/assets/icons/sprite.svg#bell"/></svg>
+          <span class="sc-nav-text">Notifications</span>
+          <span class="sc-nav-badge" id="nav-notif-badge" style="display:none;">0</span>
+        </button>
         <a href="/discord" target="_blank" rel="noopener noreferrer" class="sc-help-center-btn sc-discord-btn" data-tooltip="Discord" aria-label="Join secured.cat Discord server">
           <svg class="sc-ic" width="16" height="16" aria-hidden="true"><use href="/assets/icons/sprite.svg#discord"/></svg>
           <span class="sc-nav-text">Discord</span>
@@ -146,6 +151,10 @@
         </button>
         <button type="button" class="sc-mobile-nav-item nav-item" data-view="license" onclick="App.navigate('license')">
           <svg class="sc-ic" width="16" height="16" aria-hidden="true"><use href="/assets/icons/sprite.svg#purchase"/></svg> Purchase
+        </button>
+        <button type="button" class="sc-mobile-nav-item" onclick="Toasts.toggleDrawer();App.closeMobileMenu()">
+          <svg class="sc-ic" width="16" height="16" aria-hidden="true"><use href="/assets/icons/sprite.svg#bell"/></svg> Notifications
+          <span class="sc-nav-badge" id="mobile-nav-notif-badge" style="display:none;">0</span>
         </button>
         <button type="button" class="sc-mobile-nav-item nav-item" data-view="help" onclick="App.navigate('help')">
           <svg class="sc-ic" width="16" height="16" aria-hidden="true"><use href="/assets/icons/sprite.svg#book"/></svg> Help Center

@@ -1688,18 +1688,34 @@ const BotsView = {
     try {
       const res = await API.post(`/api/bots/${botId}/start`, {});
       if (this.botSettingsData?.bot) this.botSettingsData.bot.isRunning = true;
-      Toasts.success(res.message || 'Bot started');
+      Toasts.success({
+        title: 'Bot online',
+        message: res.message || `Bot #${botId} is now running.`,
+        category: 'alerts',
+        actionRoute: { view: 'bots' },
+        action: { label: 'Open bots', onClick: () => App.navigate('bots') }
+      });
       this.paintBotSettings();
-    } catch (err) { Toasts.error(err.message); }
+    } catch (err) {
+      Toasts.error({ title: 'Bot start failed', message: err.message, category: 'alerts' });
+    }
   },
 
   async stopBot(botId) {
     try {
       const res = await API.post(`/api/bots/${botId}/stop`, {});
       if (this.botSettingsData?.bot) this.botSettingsData.bot.isRunning = false;
-      Toasts.success(res.message || 'Bot stopped');
+      Toasts.warning({
+        title: 'Bot stopped',
+        message: res.message || `Bot #${botId} has been stopped.`,
+        category: 'alerts',
+        actionRoute: { view: 'bots' },
+        action: { label: 'Open bots', onClick: () => App.navigate('bots') }
+      });
       this.paintBotSettings();
-    } catch (err) { Toasts.error(err.message); }
+    } catch (err) {
+      Toasts.error({ title: 'Bot stop failed', message: err.message, category: 'alerts' });
+    }
   },
 
   async syncCommands(botId) {

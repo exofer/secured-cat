@@ -189,6 +189,25 @@ const SettingsView = {
             </label>
           </div>
         </section>
+
+        <!-- Notification Sounds Card -->
+        <section class="sc-card sc-settings-card" aria-labelledby="sc-sound-heading">
+          <div class="sc-panel-head">
+            <div class="sc-settings-card-head">
+              <h2 id="sc-sound-heading" class="sc-micro-label">NOTIFICATIONS</h2>
+              <p class="sc-settings-desc">Play subtle audio chimes when accounts are secured or OTPs arrive.</p>
+            </div>
+            <label class="sc-switch" aria-label="Notification sounds">
+              <input
+                id="sc-setting-toast-sound"
+                type="checkbox"
+                ${typeof Toasts !== 'undefined' && Toasts.isSoundEnabled() ? 'checked' : ''}
+                onchange="if (typeof Toasts !== 'undefined') Toasts.setSoundEnabled(this.checked)"
+              />
+              <span class="sc-switch-track"></span>
+            </label>
+          </div>
+        </section>
       </div>
     `;
   },

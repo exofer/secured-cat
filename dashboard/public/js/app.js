@@ -53,6 +53,7 @@ const App = {
     document.body.classList.remove('auth-locked');
     this.currentUser = me;
     this.updateUserBadge(me);
+    this._checkLicenseNotifications(me);
 
     // Initial navigation
     await this.navigateFromHash();
@@ -115,13 +116,55 @@ const App = {
     } catch (_) {}
   },
 
+  _checkLicenseNotifications(user) {
+    if (this._licNotified || !user || user.isAdmin) return;
+    const lic = user.license;
+    if (!lic || !lic.expiry) return;
+    const msLeft = Number(lic.expiry) - Date.now();
+    if (lic.active && msLeft > 0 && msLeft < 24 * 60 * 60 * 1000) {
+      this._licNotified = true;
+      const hours = Math.max(1, Math.ceil(msLeft / (60 * 60 * 1000)));
+      Toasts.warning({
+        title: 'License expiring soon',
+        message: `${hours} hour${hours === 1 ? '' : 's'} remaining on your license.`,
+        category: 'alerts',
+        duration: 6000,
+        actionRoute: { view: 'license' },
+        action: { label: 'Renew', onClick: () => App.navigate('license') }
+      });
+    } else if (!lic.active) {
+      this._licNotified = true;
+      Toasts.warning({
+        title: 'License expired',
+        message: 'Renew your license to keep bots and securing active.',
+        category: 'alerts',
+        duration: 6000,
+        actionRoute: { view: 'license' },
+        action: { label: 'Purchase', onClick: () => App.navigate('license') }
+      });
+    }
+  },
+
   initLiveEvents() {
     if (this._sseSource || !this.currentUser || typeof EventSource === 'undefined') return;
     try {
       const es = new EventSource('/api/events/stream');
       this._sseSource = es;
+      let wasConnected = false;
+      let droppedNotified = false;
 
       es.addEventListener('connected', () => {
+        if (wasConnected && droppedNotified) {
+          Toasts.success({
+            title: 'Reconnected',
+            message: 'Live telemetry stream restored.',
+            category: 'alerts',
+            silentHistory: true,
+            duration: 2800
+          });
+        }
+        wasConnected = true;
+        droppedNotified = false;
         const pill = document.getElementById('sc-sse-pill');
         const lbl = document.getElementById('sc-sse-label');
         if (pill) pill.classList.add('is-live');
@@ -133,12 +176,41 @@ const App = {
         const lbl = document.getElementById('sc-sse-label');
         if (pill) pill.classList.remove('is-live');
         if (lbl) lbl.textContent = 'Reconnecting';
+        if (wasConnected && !droppedNotified) {
+          droppedNotified = true;
+          Toasts.warning({
+            title: 'Connection interrupted',
+            message: 'Reconnecting to live telemetry…',
+            category: 'alerts'
+          });
+        }
       };
 
       es.addEventListener('account_secured', (e) => {
         try {
           const data = JSON.parse(e.data);
-          Toasts.success(`New account secured: ${data.username} (${data.ownsmc})`);
+          const isFailed = String(data.ownsmc || '').toLowerCase().includes('fail');
+          const uname = data.username || 'Account';
+          const hasMc = uname && uname !== 'none' && uname !== 'Account Secured';
+          if (isFailed) {
+            Toasts.error({
+              title: 'Securing failed',
+              message: `${uname} (${data.ownsmc})`,
+              category: 'alerts',
+              actionRoute: { view: 'account', params: { uid: data.uid } },
+              action: { label: 'Inspect', onClick: () => App.navigate('account', { uid: data.uid }) }
+            });
+          } else {
+            Toasts.success({
+              title: 'Account secured',
+              message: `${uname}${data.ownsmc ? ` · ${data.ownsmc}` : ''}`,
+              avatarUrl: hasMc ? `https://mc-heads.net/avatar/${encodeURIComponent(uname)}/32` : null,
+              category: 'secured',
+              duration: 5200,
+              actionRoute: { view: 'account', params: { uid: data.uid } },
+              action: { label: 'View', onClick: () => App.navigate('account', { uid: data.uid }) }
+            });
+          }
           window.dispatchEvent(new CustomEvent('sc:live-event', { detail: { type: 'account_secured', data } }));
         } catch (_) {}
       });
@@ -146,8 +218,24 @@ const App = {
       es.addEventListener('email_received', (e) => {
         try {
           const data = JSON.parse(e.data);
-          const msg = data.code ? `OTP ${data.code} received for ${data.receiver}` : `New email for ${data.receiver}`;
-          Toasts.info(msg);
+          if (data.code) {
+            Toasts.info({
+              title: `OTP ${data.code} received`,
+              message: `For ${data.receiver}`,
+              category: 'otp',
+              duration: 6500,
+              copyValue: data.code,
+              action: { label: `Copy ${data.code}`, onClick: () => API.copyText(data.code, 'OTP code') }
+            });
+          } else {
+            Toasts.info({
+              title: 'New email',
+              message: `${data.subject || 'Incoming mail'} · ${data.receiver}`,
+              category: 'otp',
+              actionRoute: { view: 'emails' },
+              action: { label: 'Open mails', onClick: () => App.navigate('emails') }
+            });
+          }
           this.refreshMailBadge();
           window.dispatchEvent(new CustomEvent('sc:live-event', { detail: { type: 'email_received', data } }));
         } catch (_) {}

@@ -27,6 +27,14 @@ const API = {
           if (typeof App !== 'undefined' && App.handleUnauthorized) {
             App.handleUnauthorized();
           }
+        } else if (res.status === 429 && typeof Toasts !== 'undefined') {
+          Toasts.warning({
+            title: 'Rate limit reached',
+            message: data.error || 'Rotate proxies or wait a moment before retrying.',
+            category: 'alerts',
+            actionRoute: { view: 'proxies' },
+            action: { label: 'Proxies', onClick: () => App.navigate('proxies') }
+          });
         }
         throw new Error(data.error || `HTTP error ${res.status}`);
       }
@@ -76,7 +84,7 @@ const API = {
   async copyText(text, label = 'Text') {
     try {
       await navigator.clipboard.writeText(text);
-      Toasts.success(`Copied ${label} to clipboard!`);
+      Toasts.success({ title: 'Copied to clipboard', message: `${label} ready to paste.`, silentHistory: true, duration: 2400 });
     } catch (e) {
       const ta = document.createElement('textarea');
       ta.value = text;
@@ -84,7 +92,7 @@ const API = {
       ta.select();
       document.execCommand('copy');
       ta.remove();
-      Toasts.success(`Copied ${label} to clipboard!`);
+      Toasts.success({ title: 'Copied to clipboard', message: `${label} ready to paste.`, silentHistory: true, duration: 2400 });
     }
   },
 
