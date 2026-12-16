@@ -94,6 +94,9 @@ async function sendToChannelFast(client, channelId, payload) {
             if (Array.isArray(safePayload.embeds)) {
                 safePayload.embeds = remapBotEmojis(safePayload.embeds, client);
             }
+            if (Array.isArray(safePayload.components)) {
+                safePayload.components = remapBotEmojis(safePayload.components, client);
+            }
             await channel.send(safePayload).catch(error => {
                 console.error(`Failed to send to channel ${channelId}:`, error);
             });

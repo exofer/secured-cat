@@ -45,6 +45,7 @@ const keyByName = Object.fromEntries(
 );
 
 async function syncBotEmojis(client) {
+  hookClientEmojis(client);
   const appId = client?.user?.id;
   const token = client?.token;
   if (!appId || !token) return;
@@ -143,23 +144,50 @@ function remapEmojiString(str, client) {
   });
 }
 
+function hookClientEmojis(client) {
+  if (!client?.rest || client.rest._scEmojiHooked) return;
+  client.rest._scEmojiHooked = true;
+  const origRequest = client.rest.request.bind(client.rest);
+  client.rest.request = async function (options) {
+    try {
+      const appId = client?.user?.id;
+      if (appId && appId !== MAINBOT_APP_ID && options?.body && typeof options.body === "object" && !Buffer.isBuffer(options.body)) {
+        const remapPayload = (p) => {
+          if (!p || typeof p !== "object") return;
+          if (typeof p.content === "string") p.content = remapEmojiString(p.content, client);
+          if (Array.isArray(p.embeds)) p.embeds = remapBotEmojis(p.embeds, client);
+          if (Array.isArray(p.components)) p.components = remapBotEmojis(p.components, client);
+        };
+        remapPayload(options.body);
+        if (options.body.data && typeof options.body.data === "object") {
+          remapPayload(options.body.data);
+        }
+      }
+    } catch (_) {}
+    return origRequest(options);
+  };
+}
+
 function remapBotEmojis(obj, client) {
   const appId = client?.user?.id;
   if (!obj || !appId || appId === MAINBOT_APP_ID) return obj;
 
   if (typeof obj === "string") return remapEmojiString(obj, client);
+  if (typeof obj !== "object") return obj;
+  if (Buffer.isBuffer(obj) || ArrayBuffer.isView(obj) || obj instanceof Date || obj instanceof RegExp) return obj;
   if (Array.isArray(obj)) return obj.map((item) => remapBotEmojis(item, client));
-  if (typeof obj === "object") {
-    if (obj.id && obj.name && keyByName[obj.name]) {
-      return btnEmoji(keyByName[obj.name], client);
-    }
-    const out = {};
-    for (const [k, v] of Object.entries(obj)) {
-      out[k] = remapBotEmojis(v, client);
-    }
-    return out;
+
+  const plain = typeof obj.toJSON === "function" ? obj.toJSON() : obj;
+  if (plain && typeof plain === "object" && plain.id && plain.name && keyByName[plain.name]) {
+    const entry = resolveEntry(keyByName[plain.name], client);
+    if (!entry) return plain;
+    return entry.id ? { id: entry.id, name: entry.name } : { name: entry.fallback };
   }
-  return obj;
+  const out = {};
+  for (const [k, v] of Object.entries(plain)) {
+    out[k] = remapBotEmojis(v, client);
+  }
+  return out;
 }
 
 module.exports = {
@@ -168,4 +196,6 @@ module.exports = {
   emojiText,
   syncBotEmojis,
   remapBotEmojis,
+  remapEmojiString,
+  hookClientEmojis
 };
