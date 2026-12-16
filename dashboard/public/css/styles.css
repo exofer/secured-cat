@@ -4134,6 +4134,7 @@ body[data-bg="end"] .sc-bg-layer {
   left: 0;
   bottom: 0;
   z-index: 60;
+  overflow-x: hidden;
   transition: width 200ms ease;
 }
 
@@ -4188,6 +4189,7 @@ body[data-bg="end"] .sc-bg-layer {
 .sc-sidebar-nav {
   flex: 1;
   overflow-y: auto;
+  overflow-x: hidden;
   padding: 12px 10px;
   display: flex;
   flex-direction: column;
@@ -4214,7 +4216,20 @@ body[data-bg="end"] .sc-bg-layer {
   font-weight: 500;
   cursor: pointer;
   text-align: left;
+  min-width: 0;
   transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+
+.sc-nav-link .sc-ic,
+.sc-help-center-btn .sc-ic {
+  flex-shrink: 0;
+}
+
+.sc-nav-text {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -4405,6 +4420,7 @@ body.auth-locked .sc-sidebar {
   body:not(.mobile-sidebar-open) .sc-sidebar .sc-brand-name,
   body:not(.mobile-sidebar-open) .sc-sidebar .sc-nav-text,
   body:not(.mobile-sidebar-open) .sc-sidebar .sc-nav-sublist,
+  body:not(.mobile-sidebar-open) .sc-sidebar .sc-nav-badge,
   body:not(.mobile-sidebar-open) .sc-sidebar .sc-profile-meta,
   body:not(.mobile-sidebar-open) .sc-sidebar .sc-cmdk-kbd {
     display: none;
@@ -4418,6 +4434,7 @@ body.auth-locked .sc-sidebar {
   }
 
   body:not(.mobile-sidebar-open) .sc-sidebar .sc-sidebar-brand {
+    display: flex;
     justify-content: center;
   }
 
@@ -4426,10 +4443,18 @@ body.auth-locked .sc-sidebar {
   }
 
   body:not(.mobile-sidebar-open) .sc-sidebar .sc-nav-link,
+  body:not(.mobile-sidebar-open) .sc-sidebar .sc-help-center-btn,
   body:not(.mobile-sidebar-open) .sc-sidebar .sc-cmdk-trigger,
   body:not(.mobile-sidebar-open) .sc-sidebar .sc-profile-pill {
     justify-content: center;
     padding: 10px 6px;
+  }
+
+  body:not(.mobile-sidebar-open) .sc-sidebar .sc-user-card {
+    flex-direction: column;
+    align-items: center;
+    padding: 8px 4px;
+    gap: 6px;
   }
 
   body.mobile-sidebar-open .sc-sidebar,
@@ -4440,15 +4465,42 @@ body.auth-locked .sc-sidebar {
 
   body.mobile-sidebar-open .sc-sidebar .sc-brand-name,
   body.mobile-sidebar-open .sc-sidebar .sc-nav-text,
-  body.mobile-sidebar-open .sc-sidebar .sc-nav-sublist,
-  body.mobile-sidebar-open .sc-sidebar .sc-profile-meta {
+  body.mobile-sidebar-open .sc-sidebar .sc-nav-sublist {
     display: block;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  body.mobile-sidebar-open .sc-sidebar .sc-profile-meta {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
   }
 
   body.mobile-sidebar-open .sc-sidebar .sc-sidebar-header {
     flex-direction: row;
     justify-content: space-between;
     padding: 16px 14px 14px;
+  }
+
+  body.mobile-sidebar-open .sc-sidebar .sc-sidebar-brand {
+    display: flex;
+    justify-content: flex-start;
+  }
+
+  body.mobile-sidebar-open .sc-sidebar .sc-nav-link,
+  body.mobile-sidebar-open .sc-sidebar .sc-help-center-btn {
+    justify-content: flex-start;
+    padding: 9px 12px;
+  }
+
+  body.mobile-sidebar-open .sc-sidebar .sc-user-card {
+    flex-direction: row;
+    align-items: center;
+    padding: 9px 10px;
+    gap: 10px;
   }
 
   body.mobile-sidebar-open .sc-sidebar .sc-sidebar-collapse-btn {
