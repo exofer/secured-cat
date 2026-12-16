@@ -1099,3 +1099,244 @@ h1, h2, h3, h4, .sc-page-title, .sc-hero-title {
   }
 }
 
+/* ============================================================
+   Dashboard Overview Layout (Screenshot-Matched + Craft Polish)
+   ============================================================ */
+.sc-ov-page {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding-top: 6px;
+}
+
+.sc-ov-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.sc-ov-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: stretch;
+}
+
+.sc-ov-cadence-card {
+  padding: 20px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.sc-ov-chart-box {
+  min-height: 186px;
+}
+
+.sc-chart-tip {
+  position: absolute;
+  top: 6px;
+  right: 10px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: var(--bg-stealth-elevated, #0d1322);
+  border: 1px solid var(--border-color);
+  font-size: 0.75rem;
+  color: var(--text-main);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 120ms ease;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 3 Individual Stat Cards below Chart */
+.sc-ov-trio {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.sc-ov-trio-card {
+  padding: 14px 16px;
+  border-radius: 12px;
+  border: 1px solid var(--border-subtle);
+  background: rgba(148, 163, 184, 0.03);
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.sc-ov-trio-card.is-clickable {
+  cursor: pointer;
+}
+
+.sc-ov-trio-card.is-clickable:hover {
+  border-color: var(--primary-border);
+  background: rgba(148, 163, 184, 0.06);
+}
+
+.sc-ov-trio-main {
+  margin-top: 6px;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+}
+
+.sc-ov-mini-head {
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  object-fit: cover;
+  align-self: center;
+  flex-shrink: 0;
+}
+
+.sc-ov-trio-val {
+  font-size: 1.15rem;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--text-main);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sc-ov-trio-val.is-empty {
+  font-size: 0.92rem;
+  font-weight: 400;
+  color: var(--text-dim);
+}
+
+.sc-ov-trio-unit {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.sc-ov-trio-sub {
+  margin-top: 10px;
+  font-size: 0.76rem;
+  line-height: 1.4;
+  color: var(--text-dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Recently Secured Right Panel */
+.sc-ov-recent-card {
+  padding: 20px 22px;
+  display: flex;
+  flex-direction: column;
+}
+
+.sc-ov-recent-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.sc-ov-mono-tag {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.06em;
+  color: var(--text-dim);
+}
+
+.sc-ov-recent-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.sc-ov-recent-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sc-ov-recent-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 11px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 140ms ease, background-color 140ms ease, transform 100ms ease;
+}
+
+.sc-ov-recent-row:hover {
+  border-color: var(--border-color);
+  background: rgba(148, 163, 184, 0.05);
+}
+
+.sc-ov-recent-row:active {
+  transform: scale(0.992);
+}
+
+.sc-mc-owned {
+  color: #34d399;
+}
+
+.sc-ov-status-tag {
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--text-dim);
+  flex-shrink: 0;
+}
+
+.sc-ov-recent-foot {
+  margin-top: 14px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.sc-ov-all-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: transparent;
+  border: none;
+  padding: 4px 2px;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: color 140ms ease, transform 140ms ease;
+}
+
+.sc-ov-all-link:hover {
+  color: var(--text-main);
+}
+
+.sc-ov-all-link:hover .sc-ic {
+  transform: translateX(3px);
+}
+
+.sc-ov-all-link .sc-ic {
+  transition: transform 140ms ease;
+}
+
+@media (max-width: 1024px) {
+  .sc-ov-split {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 680px) {
+  .sc-ov-trio {
+    grid-template-columns: 1fr;
+  }
+}
+
