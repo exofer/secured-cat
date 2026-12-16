@@ -1340,3 +1340,252 @@ h1, h2, h3, h4, .sc-page-title, .sc-hero-title {
   }
 }
 
+/* ============================================================
+   1:1 Reference Dashboard Overview Styles (from secured-cat-clean)
+   ============================================================ */
+.sc-dashboard {
+  gap: 18px;
+}
+
+.sc-dash-header {
+  padding: 6px 2px 18px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.sc-dash-greeting {
+  margin: 0;
+  font-family: var(--font-display, var(--font-sans));
+  font-size: clamp(1.45rem, 2.2vw, 1.85rem);
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+  color: var(--text-main);
+}
+
+.sc-panel-recent {
+  padding: 22px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.sc-recent-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 0;
+}
+
+.sc-recent-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 7px 8px;
+  border-radius: 9px;
+  border: 1px solid transparent;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.sc-recent-row + .sc-recent-row {
+  border-top: 1px solid rgba(148, 163, 184, 0.08);
+  border-radius: 0;
+}
+
+.sc-recent-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-main);
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.sc-recent-body {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  flex: 1;
+}
+
+.sc-recent-name {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--text-main);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sc-recent-meta {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.71rem;
+  color: var(--text-dim);
+  font-variant-numeric: tabular-nums;
+}
+
+.sc-recent-status {
+  color: var(--text-muted);
+}
+
+.sc-recent-status.is-owned {
+  color: #6ee7b7;
+}
+
+.sc-recent-tag {
+  font-size: 0.63rem;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--primary-blush);
+  flex-shrink: 0;
+}
+
+.sc-recent-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 22px 12px 18px;
+  color: var(--text-dim);
+}
+
+.sc-recent-empty-title {
+  margin: 8px 0 2px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-main);
+}
+
+.sc-recent-empty-sub {
+  margin: 0;
+  font-size: 0.76rem;
+  line-height: 1.5;
+  color: var(--text-muted);
+  max-width: 30ch;
+}
+
+.sc-recent-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  margin-top: auto;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--text-muted);
+  font-size: 0.76rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.sc-cad-cards {
+  margin-top: auto;
+  padding-top: 14px;
+  border-top: 1px solid var(--border-color);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.sc-cad-card {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+  padding: 10px 12px 11px;
+  border-radius: 10px;
+  border: 1px solid var(--border-color);
+  background: rgba(148, 163, 184, 0.03);
+}
+
+.sc-cad-label {
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sc-cad-value {
+  font-family: var(--font-display, var(--font-sans));
+  font-size: 1.05rem;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  color: var(--text-main);
+  font-variant-numeric: tabular-nums;
+}
+
+.sc-cad-unit {
+  font-family: inherit;
+  font-size: 0.7rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--text-muted);
+}
+
+.sc-cad-account-btn {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+
+.sc-cad-avatar {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-main);
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.sc-cad-meta {
+  font-size: 0.7rem;
+  line-height: 1.35;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+
+.sc-cad-meta--ellipsis {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 520px) {
+  .sc-cad-cards {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .sc-recent-row:hover {
+    background: rgba(148, 163, 184, 0.06);
+  }
+  .sc-recent-more:hover {
+    color: var(--text-main);
+  }
+  .sc-cad-account-btn:hover .sc-cad-value {
+    color: var(--primary-blush);
+  }
+}
+

@@ -187,6 +187,7 @@ router.get('/overview', async (req, res) => {
             ownsmc: r.ownsmc,
             email: r.email,
             time: r.time,
+            valueUsd: estVal,
             estimatedValue: estVal
           };
         }
