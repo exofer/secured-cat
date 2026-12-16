@@ -945,31 +945,31 @@ const AccountsView = {
     const bodyHtml = `
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
         <div class="form-group">
-          <label class="form-label">Minecraft Username</label>
+          <label class="form-label" for="add-acc-username">Minecraft username</label>
           <input type="text" id="add-acc-username" class="form-input" placeholder="e.g. Steve" />
         </div>
         <div class="form-group">
-          <label class="form-label">Email Address *</label>
+          <label class="form-label" for="add-acc-email">Email address *</label>
           <input type="email" id="add-acc-email" class="form-input" placeholder="user@domain.com" required />
         </div>
         <div class="form-group">
-          <label class="form-label">Password</label>
+          <label class="form-label" for="add-acc-password">Password</label>
           <input type="text" id="add-acc-password" class="form-input" placeholder="Account password" />
         </div>
         <div class="form-group">
-          <label class="form-label">25-Digit Recovery Code</label>
+          <label class="form-label" for="add-acc-rec">25-digit recovery code</label>
           <input type="text" id="add-acc-rec" class="form-input" placeholder="XXXXX-XXXXX-XXXXX-XXXXX-XXXXX" />
         </div>
         <div class="form-group">
-          <label class="form-label">Secondary Email</label>
+          <label class="form-label" for="add-acc-sec">Secondary email</label>
           <input type="text" id="add-acc-sec" class="form-input" placeholder="backup@domain.com" />
         </div>
         <div class="form-group">
-          <label class="form-label">Secret Key (2FA TOTP)</label>
-          <input type="text" id="add-acc-key" class="form-input" placeholder="Secret Key" />
+          <label class="form-label" for="add-acc-key">Secret key (2FA TOTP)</label>
+          <input type="text" id="add-acc-key" class="form-input" placeholder="Secret key" />
         </div>
         <div class="form-group">
-          <label class="form-label">Owns MC</label>
+          <label class="form-label" for="add-acc-mc">Owns MC</label>
           <select id="add-acc-mc" class="form-select">
             <option value="Purchased">Purchased</option>
             <option value="Xbox Game Pass">Game Pass</option>
@@ -977,7 +977,7 @@ const AccountsView = {
           </select>
         </div>
         <div class="form-group">
-          <label class="form-label">Capes</label>
+          <label class="form-label" for="add-acc-capes">Capes</label>
           <input type="text" id="add-acc-capes" class="form-input" placeholder="e.g. Migrator, 15th Anniversary" />
         </div>
       </div>

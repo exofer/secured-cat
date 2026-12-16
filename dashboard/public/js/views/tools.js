@@ -669,9 +669,9 @@ const ToolsView = {
           <table>
             <thead>
               <tr>
-                <th>IGN / Name</th>
+                <th>IGN / name</th>
                 <th>UUID</th>
-                <th>Quarantined Date</th>
+                <th class="num-col">Quarantined date</th>
                 <th>Action</th>
               </tr>
             </thead>
@@ -680,7 +680,7 @@ const ToolsView = {
                 <tr>
                   <td><b>${q.name || 'Unknown'}</b></td>
                   <td style="font-family:var(--font-mono);font-size:0.78rem;">${q.uuid || 'N/A'}</td>
-                  <td style="font-size:0.75rem;color:var(--text-dim);">${new Date(parseInt(q.time, 10)).toLocaleString()}</td>
+                  <td class="num-col" style="font-size:0.75rem;color:var(--text-dim);">${new Date(parseInt(q.time, 10)).toLocaleString()}</td>
                   <td>
                     <button class="btn btn-danger btn-sm" onclick="ToolsView.removeQuarantine('${q.id}')">
                       Release

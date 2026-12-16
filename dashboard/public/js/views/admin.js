@@ -95,7 +95,7 @@ const AdminView = {
                 <div style="display:flex;gap:8px;">
                   <button class="btn btn-secondary btn-sm" style="flex:1;" onclick="AdminView.extendAllKeys(7)">+7 Days All</button>
                   <button class="btn btn-secondary btn-sm" style="flex:1;" onclick="AdminView.extendAllKeys(30)">+30 Days All</button>
-                  <button class="btn btn-danger btn-sm" onclick="AdminView.deleteAllUnredeemed()">Flush</button>
+                  <button class="btn btn-danger btn-sm" onclick="AdminView.deleteAllUnredeemed()">Flush unredeemed</button>
                 </div>
               </div>
 
@@ -245,13 +245,13 @@ const AdminView = {
 
       container.innerHTML = `
         <div style="margin-bottom:16px;">
-          <h4 style="font-size:0.9rem;font-weight:700;margin-bottom:8px;">Unredeemed License Keys (${unredeemed.length})</h4>
+          <h4 style="font-size:0.9rem;font-weight:700;margin-bottom:8px;">Unredeemed license keys (${unredeemed.length})</h4>
           <div class="table-wrapper" style="max-height:220px;overflow-y:auto;">
             <table>
               <thead>
                 <tr>
-                  <th>Voucher Key</th>
-                  <th>Duration</th>
+                  <th>Voucher key</th>
+                  <th class="num-col">Duration</th>
                   <th style="text-align:right;">Action</th>
                 </tr>
               </thead>
@@ -261,11 +261,11 @@ const AdminView = {
                   return `
                   <tr>
                     <td style="font-family:var(--font-mono);font-size:0.8rem;color:var(--primary);">
-                      <a href="javascript:void(0)" data-lic="${safeKey}" onclick="API.copyText(this.getAttribute('data-lic'), 'License Key')">${safeKey}</a>
+                      <a href="javascript:void(0)" data-lic="${safeKey}" onclick="API.copyText(this.getAttribute('data-lic'), 'License key')">${safeKey}</a>
                     </td>
-                    <td>${Number(k.duration) || 0} Days</td>
+                    <td class="num-col">${Number(k.duration) || 0} days</td>
                     <td style="text-align:right;">
-                      <button class="btn btn-danger btn-sm" data-lic="${safeKey}" onclick="AdminView.deleteKey(this.getAttribute('data-lic'))">Delete</button>
+                      <button class="btn btn-danger btn-sm" data-lic="${safeKey}" onclick="AdminView.deleteKey(this.getAttribute('data-lic'))">Delete key</button>
                     </td>
                   </tr>`;
                 }).join('') : `<tr><td colspan="3" style="text-align:center;color:var(--text-dim);">No unredeemed keys.</td></tr>`}

@@ -115,7 +115,7 @@ const OverviewView = {
         <!-- Three Separate Statistic Cards inside Unified Container -->
         <section class="sc-stat-trio" aria-label="Account securing highlights">
           <div class="sc-stat-trio-card ${topAcc ? 'is-clickable' : ''}" ${topAcc ? `role="button" tabindex="0" onclick="App.navigate('account', { uid: '${this._escape(topAcc.uid)}' })" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();App.navigate('account',{uid:'${this._escape(topAcc.uid)}'});}"` : ''}>
-            <span class="sc-stat-trio-label">Top Account</span>
+            <span class="sc-stat-trio-label">Top account</span>
             <div class="sc-stat-trio-value ${topAcc ? '' : 'is-empty'}">
               ${topAcc ? this._escape(topUsd || topName) : 'No data yet'}
             </div>
@@ -127,7 +127,7 @@ const OverviewView = {
           </div>
 
           <div class="sc-stat-trio-card">
-            <span class="sc-stat-trio-label">Best Day</span>
+            <span class="sc-stat-trio-label">Best day</span>
             <div class="sc-stat-trio-value ${bestDay ? '' : 'is-empty'}">
               ${bestDay ? `${bestDay.count} secured` : 'No data yet'}
             </div>
@@ -137,7 +137,7 @@ const OverviewView = {
           </div>
 
           <div class="sc-stat-trio-card">
-            <span class="sc-stat-trio-label">Best Month</span>
+            <span class="sc-stat-trio-label">Best month</span>
             <div class="sc-stat-trio-value ${bestMonth ? '' : 'is-empty'}">
               ${bestMonth ? `${bestMonth.count} secured` : 'No data yet'}
             </div>
@@ -150,7 +150,7 @@ const OverviewView = {
         <!-- Recently Secured Accounts -->
         <section class="sc-card sc-recent-secured" aria-label="Recently secured accounts">
           <div class="sc-recent-head">
-            <h2 class="sc-panel-title">Recently Secured Accounts</h2>
+            <h2 class="sc-panel-title">Recently secured accounts</h2>
             ${recentList.length ? `<button type="button" class="sc-recent-viewall" onclick="App.navigate('accounts')">View all</button>` : ''}
           </div>
 
@@ -191,6 +191,7 @@ const OverviewView = {
             <div class="sc-recent-empty">
               <p class="sc-empty-title">No secured accounts yet</p>
               <p class="sc-empty-sub">Successfully secured accounts will appear here automatically.</p>
+              <button type="button" class="btn btn-primary btn-sm" style="margin-top:12px;" onclick="App.navigate('secure')">Secure an account</button>
             </div>
           `}
         </section>

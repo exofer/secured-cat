@@ -52,8 +52,8 @@ const ProxiesView = {
           <table>
             <thead>
               <tr>
-                <th>Proxy Address</th>
-                <th>Status / Latency</th>
+                <th>Proxy address</th>
+                <th class="num-col">Status / latency</th>
                 <th style="text-align:right;">Actions</th>
               </tr>
             </thead>
@@ -61,7 +61,7 @@ const ProxiesView = {
               ${proxies.map(p => `
                 <tr>
                   <td style="font-family:var(--font-mono);font-size:0.85rem;">${p.proxy}</td>
-                  <td id="proxy-status-${p.rowid}">
+                  <td class="num-col" id="proxy-status-${p.rowid}">
                     <span class="badge-tag info">Untested</span>
                   </td>
                   <td style="text-align:right;">

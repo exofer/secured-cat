@@ -166,12 +166,12 @@ const BotsView = {
       const curTab = this.activeSettingsTab;
       const botId = this.selectedBotId;
       Modal.open({
-        title: 'Unsaved Changes',
+        title: 'Unsaved changes',
         bodyHtml: `<p style="margin:0;color:var(--text-muted);font-size:0.9rem;">Careful — you have unsaved changes in this tab. Save them before switching?</p>`,
         footerHtml: `
-          <button type="button" class="btn btn-secondary" onclick="Modal.close()">Keep Editing</button>
-          <button type="button" class="btn btn-danger" onclick="Modal.close();BotsView.discardChanges('${tab}')">Discard</button>
-          <button type="button" class="btn btn-primary" onclick="Modal.close();BotsView.saveActiveTabChanges('${tab}', ${botId}, '${curTab}')">Save Changes</button>
+          <button type="button" class="btn btn-danger" style="margin-right:auto;" onclick="Modal.close();BotsView.discardChanges('${tab}')">Discard changes</button>
+          <button type="button" class="btn btn-secondary" onclick="Modal.close()">Keep editing</button>
+          <button type="button" class="btn btn-primary" onclick="Modal.close();BotsView.saveActiveTabChanges('${tab}', ${botId}, '${curTab}')">Save changes</button>
         `
       });
       return;
@@ -480,16 +480,16 @@ const BotsView = {
             <svg class="sc-ic" width="13" height="13" aria-hidden="true"><use href="/assets/icons/sprite.svg#key"/></svg> Change token
           </button>
           <button type="button" class="sc-rail-btn" onclick="BotsView.exportConfig(${botId})">
-            <svg class="sc-ic" width="13" height="13" aria-hidden="true"><use href="/assets/icons/sprite.svg#download"/></svg> Export
+            <svg class="sc-ic" width="13" height="13" aria-hidden="true"><use href="/assets/icons/sprite.svg#download"/></svg> Export config
           </button>
           <button type="button" class="sc-rail-btn" onclick="BotsView.openImportConfigModal(${botId})">
-            <svg class="sc-ic" width="13" height="13" aria-hidden="true"><use href="/assets/icons/sprite.svg#plus"/></svg> Import
+            <svg class="sc-ic" width="13" height="13" aria-hidden="true"><use href="/assets/icons/sprite.svg#plus"/></svg> Import config
           </button>
           <button type="button" class="sc-rail-btn" onclick="App.navigate('guide')">
             <svg class="sc-ic" width="13" height="13" aria-hidden="true"><use href="/assets/icons/sprite.svg#book"/></svg> Setup guide
           </button>
           <button type="button" class="sc-rail-btn is-danger" onclick="BotsView.deleteBot(${botId}, true)">
-            <svg class="sc-ic" width="13" height="13" aria-hidden="true"><use href="/assets/icons/sprite.svg#trash"/></svg> Delete
+            <svg class="sc-ic" width="13" height="13" aria-hidden="true"><use href="/assets/icons/sprite.svg#trash"/></svg> Delete bot
           </button>
         </div>
 
@@ -1116,7 +1116,7 @@ const BotsView = {
                     <div class="sc-info-val">${esc(pr.name || pr.id)}</div>
                     <div style="font-size:0.74rem;color:var(--text-dim);">${esc(pr.embed?.title || '')}</div>
                   </div>
-                  <button type="button" class="btn btn-danger btn-sm" onclick="BotsView.deletePreset('${esc(pr.id || pr.name)}')">Delete</button>
+                  <button type="button" class="btn btn-danger btn-sm" onclick="BotsView.deletePreset('${esc(pr.id || pr.name)}')">Delete preset</button>
                 </div>
               `).join('')}
             </div>
