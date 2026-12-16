@@ -150,21 +150,8 @@ const App = {
     try {
       const es = new EventSource('/api/events/stream');
       this._sseSource = es;
-      let wasConnected = false;
-      let droppedNotified = false;
 
       es.addEventListener('connected', () => {
-        if (wasConnected && droppedNotified) {
-          Toasts.success({
-            title: 'Reconnected',
-            message: 'Live telemetry stream restored.',
-            category: 'alerts',
-            silentHistory: true,
-            duration: 2800
-          });
-        }
-        wasConnected = true;
-        droppedNotified = false;
         const pill = document.getElementById('sc-sse-pill');
         const lbl = document.getElementById('sc-sse-label');
         if (pill) pill.classList.add('is-live');
@@ -176,14 +163,6 @@ const App = {
         const lbl = document.getElementById('sc-sse-label');
         if (pill) pill.classList.remove('is-live');
         if (lbl) lbl.textContent = 'Reconnecting';
-        if (wasConnected && !droppedNotified) {
-          droppedNotified = true;
-          Toasts.warning({
-            title: 'Connection interrupted',
-            message: 'Reconnecting to live telemetry…',
-            category: 'alerts'
-          });
-        }
       };
 
       es.addEventListener('account_secured', (e) => {
