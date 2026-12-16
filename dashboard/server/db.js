@@ -270,7 +270,47 @@ try {
     );
     CREATE INDEX IF NOT EXISTS idx_request_logs_created ON request_logs(created_at);
     CREATE INDEX IF NOT EXISTS idx_request_logs_channel ON request_logs(channel, status_code);
+
+    CREATE TABLE IF NOT EXISTS checkout_wallets (
+      coin TEXT PRIMARY KEY,
+      name TEXT NOT NULL,
+      address TEXT NOT NULL,
+      network TEXT NOT NULL,
+      min_confirmations INTEGER DEFAULT 1,
+      enabled INTEGER DEFAULT 1,
+      updated_at INTEGER NOT NULL
+    );
   `);
+
+  const orderCols = db.prepare('PRAGMA table_info(purchase_orders)').all().map((c) => c.name);
+  const addOrderCol = (name, def) => {
+    if (!orderCols.includes(name)) {
+      db.exec(`ALTER TABLE purchase_orders ADD COLUMN ${name} ${def}`);
+    }
+  };
+  addOrderCol('coin', 'TEXT');
+  addOrderCol('address', 'TEXT');
+  addOrderCol('expected_crypto', 'REAL');
+  addOrderCol('paid_crypto', 'REAL');
+  addOrderCol('tx_hash', 'TEXT');
+  addOrderCol('confirmations', 'INTEGER DEFAULT 0');
+  addOrderCol('expires_at', 'INTEGER');
+  addOrderCol('paid_at', 'INTEGER');
+  addOrderCol('slot_count', 'INTEGER DEFAULT 1');
+  addOrderCol('fulfilled_info', 'TEXT');
+  addOrderCol('last_checked_at', 'INTEGER DEFAULT 0');
+  db.exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_purchase_orders_tx_hash ON purchase_orders(tx_hash) WHERE tx_hash IS NOT NULL');
+
+  const seedWallet = db.prepare(
+    'INSERT OR IGNORE INTO checkout_wallets (coin, name, address, network, min_confirmations, enabled, updated_at) VALUES (?, ?, ?, ?, ?, 1, ?)'
+  );
+  const nowSeed = Date.now();
+  seedWallet.run('LTC', 'Litecoin', 'LadGwSniZ8NnRjCNrZweuGQ1RYzDoKyvW1', 'Litecoin', 1, nowSeed);
+  seedWallet.run('BTC', 'Bitcoin', 'bc1qmlsv72swtg0g8snhes78t7udfmlpm3h2erwegp', 'Bitcoin', 1, nowSeed);
+  seedWallet.run('ETH', 'Ethereum', '0x519cc15ABe426E156Cb33C258e4C2FA23245e291', 'Ethereum', 1, nowSeed);
+  seedWallet.run('SOL', 'Solana', '5osc8pEPQvcWndYgQ35o6JYx76XsEvdopA9fGHAi54dr', 'Solana', 1, nowSeed);
+  seedWallet.run('BNB', 'BNB (BSC)', '0x519cc15ABe426E156Cb33C258e4C2FA23245e291', 'BSC', 1, nowSeed);
+  seedWallet.run('USDT', 'USDT (ERC20)', '0x519cc15ABe426E156Cb33C258e4C2FA23245e291', 'Ethereum (ERC20)', 1, nowSeed);
 } catch (e) {
   console.error('[DB] Ownership schema migration error:', e.message);
 }

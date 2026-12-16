@@ -8,6 +8,7 @@ const { query, get, run, getConfig } = require('../db');
 const { requireAdmin } = require('../auth');
 const { API_TIERS, generateApiKey } = require('../middleware/apiKeyAuth');
 const { redactObject } = require('../utils/logger');
+const { validateWalletAddress, fulfillOrderAtomically } = require('../services/checkoutService');
 
 // Protect all admin routes
 router.use(requireAdmin);
@@ -388,6 +389,41 @@ router.delete('/web-users/:id', (req, res) => {
 });
 
 // ============================================================================
+// Crypto Wallets & Chain Watcher Config
+// ============================================================================
+router.get('/wallets', (req, res) => {
+  try {
+    const wallets = query('SELECT coin, name, address, network, min_confirmations, enabled, updated_at FROM checkout_wallets ORDER BY rowid ASC');
+    res.json({ success: true, data: wallets });
+  } catch (error) {
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+router.post('/wallets', (req, res) => {
+  try {
+    const { coin, address, minConfirmations = 1, enabled = true } = req.body || {};
+    const coinCode = String(coin || '').toUpperCase().trim();
+    const existing = get('SELECT * FROM checkout_wallets WHERE coin = ?', [coinCode]);
+    if (!existing) {
+      return res.status(404).json({ success: false, error: 'Unknown coin' });
+    }
+    const cleanAddr = String(address || '').trim();
+    if (!validateWalletAddress(coinCode, cleanAddr)) {
+      return res.status(400).json({ success: false, error: `Invalid ${coinCode} wallet address format` });
+    }
+    const minConf = Math.max(1, Math.min(20, parseInt(minConfirmations, 10) || 1));
+    run(
+      'UPDATE checkout_wallets SET address = ?, min_confirmations = ?, enabled = ?, updated_at = ? WHERE coin = ?',
+      [cleanAddr, minConf, enabled ? 1 : 0, Date.now(), coinCode]
+    );
+    res.json({ success: true, message: `${coinCode} wallet updated` });
+  } catch (error) {
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+// ============================================================================
 // Purchase Orders Management
 // ============================================================================
 router.get('/orders', (req, res) => {
@@ -403,44 +439,30 @@ router.post('/orders/:id/approve', (req, res) => {
   try {
     const order = get('SELECT * FROM purchase_orders WHERE id = ?', [req.params.id]);
     if (!order) return res.status(404).json({ success: false, error: 'Order not found' });
-    if (order.status !== 'pending') {
+    if (!['pending', 'confirming', 'expired'].includes(order.status)) {
       return res.status(400).json({ success: false, error: `Cannot approve order with status "${order.status}"` });
     }
 
-    const apiTierMap = { api_starter: 'starter', api_pro: 'pro', api_enterprise: 'enterprise' };
-    if (apiTierMap[order.plan_id]) {
-      const tierSpec = API_TIERS[apiTierMap[order.plan_id]];
-      const { fullKey, prefix, hash } = generateApiKey();
-      const today = new Date().toISOString().slice(0, 10);
-      const month = today.slice(0, 7);
-      run(
-        `INSERT INTO api_keys (
-          key_hash, key_prefix, name, user_id, web_user_id, tier,
-          rate_limit_per_min, daily_quota, monthly_quota,
-          requests_today, requests_month, last_reset_day, last_reset_month, is_active, created_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, ?, ?, 1, ?)`,
-        [hash, prefix, `${tierSpec.name} (${order.order_ref})`, order.user_id, order.web_user_id || null, tierSpec.id, tierSpec.rateLimitPerMin, tierSpec.dailyQuota, tierSpec.monthlyQuota, today, month, Date.now()]
-      );
-      run('UPDATE purchase_orders SET status = ? WHERE id = ?', ['completed', order.id]);
-      return res.json({ success: true, message: `Order ${order.order_ref} approved — issued ${tierSpec.name} key (${prefix}...)`, apiKey: fullKey });
+    if (order.status === 'expired') {
+      run("UPDATE purchase_orders SET status = 'pending' WHERE id = ? AND status = 'expired'", [order.id]);
+      order.status = 'pending';
     }
 
-    const durationMap = { monthly: 30, quarterly: 90, yearly: 365, lifetime: 36500 };
-    const days = durationMap[order.plan_id] || 30;
-    const key = generateKey();
-    const expiryMs = Date.now() + days * 24 * 60 * 60 * 1000;
+    const result = fulfillOrderAtomically(order, {
+      txHash: order.tx_hash || `MANUAL-${order.order_ref}`,
+      paidCrypto: order.paid_crypto || order.expected_crypto || null,
+      confirmations: 1
+    });
 
-    const existing = get('SELECT * FROM usedLicenses WHERE user_id = ?', [order.user_id]);
-    if (existing) {
-      const currentExp = Math.max(Date.now(), parseInt(existing.expiry, 10) || Date.now());
-      const nextExp = String(currentExp + days * 24 * 60 * 60 * 1000);
-      run('UPDATE usedLicenses SET expiry = ?, istrial = 0 WHERE user_id = ?', [nextExp, order.user_id]);
-    } else {
-      run('INSERT INTO usedLicenses (license, user_id, expiry, istrial) VALUES (?, ?, ?, 0)', [key, order.user_id, String(expiryMs)]);
+    if (result.alreadyFulfilled) {
+      return res.status(409).json({ success: false, error: 'Order already fulfilled' });
     }
 
-    run('UPDATE purchase_orders SET status = ? WHERE id = ?', ['completed', order.id]);
-    res.json({ success: true, message: `Order ${order.order_ref} approved (${days} days applied to ${order.user_id})` });
+    res.json({
+      success: true,
+      message: `Order ${order.order_ref} approved and fulfilled`,
+      fulfilled: result.fulfilled
+    });
   } catch (error) {
     res.status(500).json({ success: false, error: error.message });
   }

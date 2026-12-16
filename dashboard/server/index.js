@@ -4,6 +4,7 @@ const cookieParser = require('cookie-parser');
 const path = require('path');
 const { authMiddleware, getSessionFromRequest } = require('./auth');
 const { get, isOwner, getConfig } = require('./db');
+const { startChainWatcher } = require('./services/checkoutService');
 const { requestLogger } = require('./middleware/requestLogger');
 const { logError } = require('./utils/logger');
 
@@ -129,6 +130,7 @@ let activeServer = null;
 
 function startDashboardServer() {
   if (activeServer) return activeServer;
+  startChainWatcher();
   const server = app.listen(PORT, HOST, () => {
     const cfg = getConfig();
     const publicIp = cfg?.vpsip || HOST;

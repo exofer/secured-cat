@@ -420,7 +420,7 @@ const LicenseView = {
           </div>
         </div>
 
-        <p class="sc-helper-note">Your order reference is created immediately. Complete payment via our Discord ticket or invoice bot.</p>
+        <p class="sc-helper-note">Creates a dedicated live invoice page with exact crypto amount, QR code, and automatic blockchain confirmation.</p>
       `,
       footerHtml: `
         <button type="button" class="btn btn-secondary" onclick="Modal.close()">Cancel</button>
@@ -452,31 +452,17 @@ const LicenseView = {
       const res = await API.post('/api/license/order', {
         planId,
         durationMonths: opts.durationMonths,
-        slotCount: opts.slotCount
+        slotCount: opts.slotCount,
+        coin: this._checkoutCoin || 'LTC'
       });
       const o = res.data;
-      Modal.open({
-        title: 'Complete Payment',
-        bodyHtml: `
-          <div style="text-align:center;margin-bottom:12px;">
-            <span class="badge-tag warning">Payment pending · ${AccountDetailView.escapeHtml(this._checkoutCoin)}</span>
-            <div style="font-family:var(--font-display);font-size:1.9rem;font-weight:700;color:var(--primary);margin-top:10px;">$${Number(o.amount_usd).toFixed(2)} USD</div>
-            <div style="font-size:0.82rem;color:var(--text-muted);margin-top:4px;">${AccountDetailView.escapeHtml(o.plan_name)}</div>
-          </div>
-          <div class="sc-checkout-box">
-            <div style="font-size:0.75rem;color:var(--text-dim);margin-bottom:4px;">Order reference</div>
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-              <code style="font-family:var(--font-mono);color:var(--primary-blush);font-size:0.95rem;">${AccountDetailView.escapeHtml(o.order_ref)}</code>
-              <button type="button" class="btn btn-secondary btn-sm" onclick="API.copyText('${AccountDetailView.escapeHtml(o.order_ref)}', 'Order Reference')">Copy</button>
-            </div>
-          </div>
-          <p class="sc-helper-note">Paste this order reference into our Discord ticket channel to receive your instant crypto invoice or automatic credit.</p>
-        `,
-        footerHtml: `
-          <button type="button" class="btn btn-secondary" onclick="Modal.close()">Close</button>
-          ${o.discordServer ? `<a href="${AccountDetailView.escapeHtml(o.discordServer)}" target="_blank" rel="noopener" class="btn btn-primary">Open Discord Server</a>` : ''}
-        `
+      Modal.close();
+      Toasts.success({
+        title: 'Invoice created',
+        message: `${o.expected_crypto} ${o.coin} · ${o.order_ref}`,
+        category: 'alerts'
       });
+      App.navigate('invoice', { ref: o.order_ref });
     } catch (err) {
       Toasts.error(err.message || 'Failed to create order');
     }

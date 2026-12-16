@@ -699,25 +699,75 @@ const AdminView = {
     const el = document.getElementById('admin-orders-container');
     if (!el) return;
     try {
-      const res = await API.get('/api/admin/orders');
-      const rows = res.data || [];
-      if (!rows.length) { el.innerHTML = '<p class="sc-empty-sub">No purchase orders yet.</p>'; return; }
-      el.innerHTML = `<div class="sc-info-rows">${rows.map(o => `
-        <div class="sc-info-row">
-          <div style="display:flex;flex-direction:column;gap:2px;">
-            <span class="sc-info-val"><code>${AccountDetailView.escapeHtml(o.order_ref)}</code> · ${AccountDetailView.escapeHtml(o.plan_name)} ($${o.amount_usd})</span>
-            <span class="sc-share-meta">User: ${AccountDetailView.escapeHtml(o.user_id)} · ${AccountDetailView.formatDate(o.created_at)}</span>
-          </div>
-          <div style="display:flex;gap:8px;align-items:center;">
-            <span class="badge-tag ${o.status === 'completed' ? 'success' : (o.status === 'cancelled' ? 'danger' : 'warning')}">${AccountDetailView.escapeHtml(o.status)}</span>
-            ${o.status === 'pending' ? `
-              <button type="button" class="btn btn-primary btn-sm" onclick="AdminView.approveOrder(${o.id})">Approve</button>
-              <button type="button" class="btn btn-secondary btn-sm" onclick="AdminView.cancelOrder(${o.id})">Cancel</button>
-            ` : ''}
+      const [ordersRes, walletsRes] = await Promise.all([
+        API.get('/api/admin/orders'),
+        API.get('/api/admin/wallets')
+      ]);
+      const rows = ordersRes.data || [];
+      const wallets = walletsRes.data || [];
+      const esc = (v) => AccountDetailView.escapeHtml(v ?? '');
+
+      const walletsHtml = `
+        <div style="margin-bottom:22px;">
+          <h4 style="font-size:0.92rem;font-weight:700;margin:0 0 10px;">Crypto payout wallets &amp; chain watcher</h4>
+          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:10px;">
+            ${wallets.map(w => `
+              <div class="sc-checkout-box" style="padding:12px 14px;display:flex;flex-direction:column;gap:8px;">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                  <span style="font-weight:600;font-size:0.86rem;">${esc(w.coin)} <span style="color:var(--text-dim);font-weight:400;">· ${esc(w.network)}</span></span>
+                  <label style="display:flex;align-items:center;gap:6px;font-size:0.76rem;color:var(--text-muted);cursor:pointer;">
+                    <input type="checkbox" id="adm-w-en-${esc(w.coin)}" ${w.enabled ? 'checked' : ''} /> Enabled
+                  </label>
+                </div>
+                <input type="text" id="adm-w-addr-${esc(w.coin)}" class="form-input" style="font-family:var(--font-mono);font-size:0.76rem;padding:7px 10px;" value="${esc(w.address)}" placeholder="Payout address" />
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                  <label style="display:flex;align-items:center;gap:6px;font-size:0.75rem;color:var(--text-dim);">
+                    Min conf:
+                    <input type="number" id="adm-w-conf-${esc(w.coin)}" class="form-input" style="width:64px;padding:4px 8px;font-size:0.76rem;" min="1" max="20" value="${Number(w.min_confirmations) || 1}" />
+                  </label>
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="AdminView.saveWallet('${esc(w.coin)}')">Save</button>
+                </div>
+              </div>
+            `).join('')}
           </div>
         </div>
-      `).join('')}</div>`;
-    } catch (err) { el.innerHTML = `<div style="color:var(--danger);">${err.message}</div>`; }
+      `;
+
+      const ordersHtml = !rows.length
+        ? '<p class="sc-empty-sub">No purchase orders yet.</p>'
+        : `<div class="sc-info-rows">${rows.map(o => `
+          <div class="sc-info-row">
+            <div style="display:flex;flex-direction:column;gap:2px;min-width:0;">
+              <span class="sc-info-val"><code>${esc(o.order_ref)}</code> · ${esc(o.plan_name)} ($${Number(o.amount_usd).toFixed(2)}${o.expected_crypto && o.coin ? ` · ${esc(o.expected_crypto)} ${esc(o.coin)}` : ''})</span>
+              <span class="sc-share-meta">User: ${esc(o.user_id)} · ${AccountDetailView.formatDate(o.created_at)}${o.tx_hash ? ` · Tx: <code>${esc(String(o.tx_hash).slice(0, 14))}…</code>` : ''}</span>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+              <span class="badge-tag ${o.status === 'completed' ? 'success' : (o.status === 'cancelled' || o.status === 'expired' ? 'danger' : (o.status === 'confirming' ? 'info' : 'warning'))}">${esc(o.status)}</span>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="App.navigate('invoice', { ref: '${esc(o.order_ref)}' })">View</button>
+              ${['pending', 'confirming', 'expired'].includes(o.status) ? `
+                <button type="button" class="btn btn-primary btn-sm" onclick="AdminView.approveOrder(${o.id})">Approve</button>
+              ` : ''}
+              ${o.status === 'pending' ? `
+                <button type="button" class="btn btn-danger btn-sm" onclick="AdminView.cancelOrder(${o.id})">Cancel</button>
+              ` : ''}
+            </div>
+          </div>
+        `).join('')}</div>`;
+
+      el.innerHTML = `${walletsHtml}<h4 style="font-size:0.92rem;font-weight:700;margin:0 0 10px;">Purchase orders (${rows.length})</h4>${ordersHtml}`;
+    } catch (err) { el.innerHTML = `<div style="color:var(--danger);">${AccountDetailView.escapeHtml(err.message)}</div>`; }
+  },
+
+  async saveWallet(coin) {
+    const address = document.getElementById(`adm-w-addr-${coin}`)?.value?.trim() || '';
+    const minConfirmations = Number(document.getElementById(`adm-w-conf-${coin}`)?.value) || 1;
+    const enabled = Boolean(document.getElementById(`adm-w-en-${coin}`)?.checked);
+    try {
+      const res = await API.post('/api/admin/wallets', { coin, address, minConfirmations, enabled });
+      Toasts.success(res.message || `${coin} wallet saved`);
+    } catch (err) {
+      Toasts.error(err.message || 'Failed to save wallet');
+    }
   },
 
   async approveOrder(id) {

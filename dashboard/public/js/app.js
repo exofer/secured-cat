@@ -12,6 +12,7 @@ const App = {
     builder: { name: 'Designer', icon: 'magic-star', title: 'Discord UI Designer' },
     proxies: { name: 'Proxies', icon: 'server', title: 'Proxy Manager' },
     license: { name: 'Purchase', icon: 'ticket-alt', title: 'Purchase & Licence' },
+    invoice: { name: 'Invoice', icon: 'ticket-alt', title: 'Crypto Invoice' },
     help: { name: 'Help Center', icon: 'book', title: 'Help Center' },
     'api-docs': { name: 'API Docs', icon: 'code-file', title: 'Public API v1 Documentation' },
     admin: { name: 'Admin', icon: 'shield-lock', title: 'Owner Control Center' },
@@ -249,6 +250,11 @@ const App = {
       this.navigate('help', { tab }, false);
       return;
     }
+    if (raw.startsWith('invoice/')) {
+      const ref = decodeURIComponent(raw.slice('invoice/'.length));
+      this.navigate('invoice', { ref }, false);
+      return;
+    }
     const viewKey = raw || 'overview';
     this.navigate(viewKey, {}, false);
   },
@@ -271,6 +277,8 @@ const App = {
         nextHash = `settings/${encodeURIComponent(params.tab)}`;
       } else if (viewKey === 'help' && params.tab === 'api-docs') {
         nextHash = 'help/api-docs';
+      } else if (viewKey === 'invoice' && params.ref) {
+        nextHash = `invoice/${encodeURIComponent(params.ref)}`;
       }
       if (window.location.hash !== `#${nextHash}`) {
         this._suppressHashChange = true;
@@ -280,6 +288,7 @@ const App = {
 
     const parentMap = {
       account: 'accounts',
+      invoice: 'license',
       guide: 'help',
       'api-docs': 'help',
       builder: 'bots'
@@ -371,6 +380,9 @@ const App = {
           break;
         case 'license':
           await LicenseView.render();
+          break;
+        case 'invoice':
+          await InvoiceView.render(params?.ref);
           break;
         case 'admin':
           await AdminView.render();
